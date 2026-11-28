@@ -3604,7 +3604,7 @@ Le 2026-11-26, le porteur a fait trier les issues ouvertes : 66 fermées, 7 parq
 - **Complexité** : 2
 - **Dépend de** : s218-next-sees-a-human-merge
 - **Surface** : command
-- **Owns** : `po/`, `bin/polype`, `tests/fixtures/driver-cases/`, `tests/next-names-a-dependency-cycle.oracle.test.sh`
+- **Owns** : `po/`, `bin/polype`, `tests/fixtures/driver-cases/`, `tests/next-names-a-dependency-cycle.oracle.test.sh`, `tests/journey/stops.sh`
 
 **Critères d'acceptation**
 - [ ] `cycle_is_a_stop` — deux lanes ouvertes qui dépendent l'une de l'autre donnent un arrêt nommé, qui va à la personne, dans `po next` et `po state`.
