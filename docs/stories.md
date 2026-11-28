@@ -3619,7 +3619,7 @@ Le 2026-11-26, le porteur a fait trier les issues ouvertes : 66 fermées, 7 parq
 - **Complexité** : 3
 - **Dépend de** : s222-next-names-a-dependency-cycle
 - **Surface** : command
-- **Owns** : `po/`, `bin/polype`, `method/commands/po-ship.md`, `docs/interface-agent.md`, `tests/ship-puts-issues-on-the-board.oracle.test.sh`, `tests/ship-puts-issues-on-the-board.test.sh`
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-ship.md`, `docs/interface-agent.md`, `tests/ship-puts-issues-on-the-board.oracle.test.sh`, `tests/ship-puts-issues-on-the-board.test.sh`, `tests/journey/doubles/gh`
 
 **Critères d'acceptation**
 - [ ] `filed_issue_lands_on_board` — avec une doublure de `gh` qui expose un board lié au dépôt, chaque issue déposée y est ajoutée.
