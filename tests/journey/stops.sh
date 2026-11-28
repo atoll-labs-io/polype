@@ -159,3 +159,24 @@ stop_env_file_not_ignored() {
   if journey_run; then return 1; fi
   journey_stopped_on_ask
 }
+
+stop_dependency_cycle() {
+  journey_kind local
+  journey_story s01-stop 'Un arrêt'
+  journey_story s02-stop 'Un autre arrêt'
+  local id other file="$R/docs/stories.md"
+  for id in s01-stop s02-stop; do
+    if [ "$id" = s01-stop ]; then other=s02-stop; else other=s01-stop; fi
+    awk -v id="$id" -v other="$other" '
+      /^##/ {inside = (index($0, "### " id " — ") == 1)}
+      {print}
+      inside && index($0, "- **Complexité** :") == 1 {print "- **Dépend de** : " other}' "$file" > "$file.new" \
+      && mv "$file.new" "$file" || return 1
+  done
+  journey_commit_setup 'stories depend on each other'
+  # A story held on a dependency never gets a lane, so both are opened by hand.
+  journey_open_lane s01-stop
+  journey_open_lane s02-stop
+  if journey_run; then return 1; fi
+  journey_stopped_on_ask
+}

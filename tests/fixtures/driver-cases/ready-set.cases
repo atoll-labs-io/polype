@@ -226,3 +226,31 @@ case_ready_set_20_waiting_lane_is_not_a_ship() {
   expect_lane s03-charlie ship 'ship-allowed passes'
   expect_ready s01-alpha
 }
+
+# Two lanes that depend on each other would wait for ever: each asks a person, its own entry naming
+# the story (#346).
+case_ready_set_21_dependency_cycle_is_a_stop() {
+  story s01-alpha command s02-bravo 'src/a/'
+  story s02-bravo command s01-alpha 'src/b/'
+  start
+  lane s01-alpha
+  research_in s01-alpha
+  lane s02-bravo
+  research_in s02-bravo
+  expect_lane s01-alpha ask 'dependency cycle'
+  expect_lane s02-bravo ask 'dependency cycle'
+}
+
+# A lane that only reaches a cycle through its dependency is not part of it: it waits on that
+# dependency, and po next still answers.
+case_ready_set_22_lane_outside_a_cycle_waits() {
+  story s01-alpha command s02-bravo 'src/a/'
+  story s02-bravo command s01-alpha 'src/b/'
+  story s03-charlie command s01-alpha 'src/c/'
+  start
+  lane s03-charlie
+  research_in s03-charlie
+  expect_lane s03-charlie wait 'dependency s01-alpha'
+  expect_held s01-alpha dependency s02-bravo
+  expect_held s02-bravo dependency s01-alpha
+}
