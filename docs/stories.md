@@ -3634,7 +3634,7 @@ Le 2026-11-26, le porteur a fait trier les issues ouvertes : 66 fermées, 7 parq
 - **Complexité** : 2
 - **Dépend de** : —
 - **Surface** : command
-- **Owns** : `method/agents/implementer.md`, `method/commands/po-review.md`, `method/commands/po-plan.md`, `method/commands/po-design.md`, `tests/roles-say-who-does-what.oracle.test.sh`
+- **Owns** : `method/agents/implementer.md`, `method/commands/po-review.md`, `method/commands/po-plan.md`, `method/commands/po-design.md`, `tests/roles-say-who-does-what.oracle.test.sh`, `tests/delegating-commands-are-briefs.oracle.test.sh`
 
 **Critères d'acceptation**
 - [ ] `review_has_no_write` — l'en-tête de `/po-review` ne donne pas `Write`.
