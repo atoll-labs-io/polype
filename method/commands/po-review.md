@@ -6,7 +6,6 @@ allowed-tools:
   - Glob
   - Grep
   - Agent
-  - Write
   - Bash(.polype/hooks/po-gate.sh findings-shape:*)
   - Bash("${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" record review:*)
   - Bash("${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" next)
@@ -31,7 +30,7 @@ Agent tool, `subagent_type: reviewer`, `model:` set to `Model strong` whatever t
 `Model strong` at `—` passes no `model` at all. If the Agent tool rejects the model name, stop and report the setting and its value: write no `docs/reviews/<id>.md` and never retry with another model or with none.
 
 ## Recording
-`po record` writes the file, never this context: pipe the body, whole, into `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" record review <id>`, run with `cd <worktree> &&`, through a quoted heredoc whose delimiter no line of the body equals. It writes the header, the `Method version:` stamp and the `Oracle:` line of `po-gate oracle-intact <id>`, appends to a file that exists, then runs `.polype/hooks/po-gate.sh findings-shape <id>` on what it wrote and exits with its code. A blocked report this context composes goes through `po record review <id> --composed` and is never checked. `[security]` findings go to a sensitive inbox decision once the shape passes; the review keeps their count and its id. `security-shape` takes the exit 1 path. `no-private-folder-setting` and `private-folder-unusable` stop for the person. `po` missing → stop, name `polype install`; any other `"written": false` → stop on its `error`. Write nothing by hand.
+`po record` writes the file, never this context: pipe the body, whole, into `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" record review <id>`, run with `cd <worktree> &&`, through a quoted heredoc whose delimiter no line of the body equals. It writes the header, the `Method version:` stamp and the `Oracle:` line of `po-gate oracle-intact <id>`, appends to a file that exists, then runs `.polype/hooks/po-gate.sh findings-shape <id>` on what it wrote and exits with its code. A blocked report this context composes goes through `po record review <id> --composed` and is never checked. `[security]` findings go to a sensitive inbox decision once the shape passes; the review keeps their count and its id. `security-shape` takes the exit 1 path. `no-private-folder-setting` and `private-folder-unusable` stop for the person. `po` missing → stop, name `polype install`; any other `"written": false` → stop on its `error`.
 
 The answer must contain `Review status:`, `Fix loop:` and the `Reviewed tree:` hash the reviewer took before reading, and end with `Max severity: …` then `Ship allowed: yes|no`.
 

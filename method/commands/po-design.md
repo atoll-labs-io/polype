@@ -1,5 +1,5 @@
 ---
-description: Settles one story's screen from docs/design-system.md inside the story worktree — a note of deltas for a derived screen, the note plus one artefact for a new one, looked at in a browser, never measured
+description: Settles one story's screen from docs/design-system.md — a note of deltas, plus one artefact for a new screen, looked at in a browser, never measured
 argument-hint: <story id or name>
 ---
 # /po-design
@@ -8,12 +8,15 @@ Reads settings: `Worktree root`, `Design source`, `Design skill`, `Design tool`
 
 Story: $ARGUMENTS
 
-This command decides a story's screen from the recorded system and writes it down in the story's worktree. It writes no source file.
+This command writes down a story's screen. It writes no source file.
 
 ## By hand
-A subagent skips this paragraph. This design is decided on the session's model, which no command can choose (ADR-0036); start the session on `Model strong`. Run `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" next` and read the story's entry as `/po-drive <id>` does; `po` missing or exiting 2 → stop, naming `polype install`; no `AGENTS.local.md` → stop, naming `/po-setup`. Go on only on `design`, or, for a story with no `Surface` line whose text shows a screen (`AGENTS.md`, Law 1), on `plan` with reason `research, no plan` or `plan-validated refuses`. Any other entry, or a warning naming the story, is reported, an `ask` as a question for the person, and ends the command, writing nothing. `docs/design-system.md` missing → stop, naming `/po-design-system`. `Design source` `—` → stop and ask the person to choose `internal` or `external` and write it in `AGENTS.local.md` themselves. Do not set it for them. At the end, report a new `po next` entry likewise.
+A subagent skips this paragraph. This design is decided on the session's model, which no command can choose (ADR-0036); start the session on `Model strong`. Run `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" next` and read the story's entry as `/po-drive <id>` does; `po` missing or exiting 2 → stop, naming `polype install`; no `AGENTS.local.md` → stop, naming `/po-setup`. Go on only on `design`, or, for a story with no `Surface` line whose text shows a screen (`AGENTS.md`, Law 1), on `plan` with reason `research, no plan`. Any other entry, or a warning naming the story, is reported, an `ask` as a question for the person, and ends the command, writing nothing. `docs/design-system.md` missing → stop, naming `/po-design-system`. `Design source` `—` → stop and ask the person to choose `internal` or `external` and write it in `AGENTS.local.md` themselves. At the end, report a new `po next` entry likewise.
 
-Then read the `design-doctrine` skill, the story, `docs/research/<id>.md` when present, and `docs/design-system.md`. Everything below reads and writes inside `<Worktree root><id>`.
+## Checks
+Everything below reads and writes inside `<Worktree root><id>`. `docs/plans/<id>.md` on disk → stop, writing nothing: a person deletes that plan and the oracle files it names, so `/po-plan` writes it again from this design.
+
+Read the `design-doctrine` skill, the story, `docs/research/<id>.md` when present, and `docs/design-system.md`.
 
 ## Where the design lives
 Every file this command produces goes under `docs/designs/<id>/` in the story worktree: `design.md` always, and for a new screen either `mockup.html` or `brief.md`.
