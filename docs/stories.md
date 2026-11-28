@@ -3575,10 +3575,10 @@ Le 2026-11-26, le porteur a fait trier les issues ouvertes : 66 fermées, 7 parq
 - **Complexité** : 2
 - **Dépend de** : —
 - **Surface** : command
-- **Owns** : `deny.toml`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `docs/ci.md`, `docs/decisions/`, `tests/po-dependencies-checked.oracle.test.sh`, `tests/po-dependencies-checked.test.sh`
+- **Owns** : `deny.toml`, `.github/workflows/deny.yml`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `docs/ci.md`, `docs/decisions/`, `tests/po-dependencies-checked.oracle.test.sh`, `tests/po-dependencies-checked.test.sh`
 
 **Critères d'acceptation**
-- [ ] `ci_runs_cargo_deny` — la CI lance cargo-deny (advisories, sources, licences, bans) sur `po/` à chaque pull request, et un job rouge bloque la fusion.
+- [ ] `ci_runs_cargo_deny` — un workflow à part, `.github/workflows/deny.yml`, lance cargo-deny (advisories, sources, licences, bans) sur `po/` à chaque pull request, et un job rouge bloque la fusion ; `ci.yml` reste un simple appel de `bin/po-ci` (ADR-0105, décision du porteur du 2026-11-28, d-0065).
 - [ ] `release_builds_locked` — chaque `cargo build` de publication porte `--locked`.
 - [ ] `adr_records_the_choice` — un ADR consigne le choix, les options écartées (cargo-vet, relecture unique, ne rien faire) et pourquoi.
 
