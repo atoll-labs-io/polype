@@ -69,6 +69,15 @@ struct Filed {
     url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     uuid: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    on_board: Option<bool>,
+}
+
+/// The board linked to the repository; `reason` says why some filed issue is not on it.
+#[derive(Serialize)]
+struct Board {
+    url: Option<String>,
+    reason: Option<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -85,6 +94,7 @@ struct Reply {
     findings: Vec<Finding>,
     pending: Vec<Group>,
     filed: Vec<Filed>,
+    board: Option<Board>,
     already_open: Vec<Group>,
     held: Vec<usize>,
     fixed: Vec<usize>,
@@ -429,7 +439,7 @@ impl Tracker {
 
     /// Files one group through a file of `scratch`; the issue URL or the task uuid.
     fn create(&self, top: &Path, scratch: &Scratch, n: usize, group: &Group) -> Option<Filed> {
-        let mut filed = Filed { lines: group.lines.clone(), title: group.title.clone(), url: None, uuid: None };
+        let mut filed = Filed { lines: group.lines.clone(), title: group.title.clone(), url: None, uuid: None, on_board: None };
         match self {
             Tracker::GitHub(repo) => {
                 let input = scratch.write(&format!("issue-{n}.json"), &json!({"title": group.title, "body": group.body}))?;
@@ -456,6 +466,73 @@ impl Tracker {
         }
         Some(filed)
     }
+
+    /// Adds the issues just filed on GitHub to the one open board linked to the repository. A board
+    /// that is missing, ambiguous, unreadable or refusing is reported, never a failure of the filing.
+    fn board(&self, top: &Path, reply: &mut Reply) {
+        let Tracker::GitHub(repo) = self else { return };
+        if reply.filed.is_empty() {
+            return;
+        }
+        let mut board = Board { url: None, reason: None };
+        match linked_board(top, repo) {
+            Err(reason) => board.reason = Some(reason),
+            Ok((url, owner, number)) => {
+                board.url = Some(url);
+                for filed in &mut reply.filed {
+                    let Some(issue) = filed.url.as_deref() else { continue };
+                    let args = ["project", "item-add", &number, "--owner", &owner, "--url", issue, "--format", "json"];
+                    let added = matches!(push::gh(top, &args, None), Gh::Ran { ok: true, .. });
+                    filed.on_board = Some(added);
+                    if !added {
+                        board.reason = Some("add-failed");
+                    }
+                }
+            }
+        }
+        for filed in &mut reply.filed {
+            filed.on_board.get_or_insert(false);
+        }
+        reply.board = Some(board);
+    }
+}
+
+/// The url, owner login and number of the one open board linked to `<owner>/<repo>`.
+fn linked_board(top: &Path, repo: &str) -> Result<(String, String, String), &'static str> {
+    let repo = format!("github.com/{repo}");
+    let Gh::Ran { ok: true, stdout } = push::gh(top, &["repo", "view", &repo, "--json", "projectsV2"], None) else {
+        return Err("board-unreadable");
+    };
+    let nodes = push::json(&stdout)
+        .and_then(|value| {
+            let boards = value.get("projectsV2")?;
+            boards.get("Nodes").or_else(|| boards.get("nodes"))?.as_array().cloned()
+        })
+        .ok_or("board-unreadable")?;
+    let mut open = Vec::new();
+    for node in &nodes {
+        match node.get("closed").and_then(Value::as_bool) {
+            Some(false) => open.push(node),
+            Some(true) => {}
+            None => return Err("board-unreadable"),
+        }
+    }
+    let board = match open.as_slice() {
+        [] => return Err("no-board"),
+        [board] => *board,
+        _ => return Err("several-boards"),
+    };
+    let url = push::text(board, "url").ok_or("board-unreadable")?;
+    let number = board.get("number").and_then(Value::as_u64).ok_or("board-unreadable")?;
+    let path = push::text(board, "resourcePath").ok_or("board-unreadable")?;
+    let owner = ["/orgs/", "/users/"]
+        .iter()
+        .find_map(|kind| path.strip_prefix(kind))
+        .and_then(|rest| rest.split_once("/projects/"))
+        .filter(|(login, n)| !login.is_empty() && !login.contains('/') && *n == number.to_string())
+        .map(|(login, _)| login.to_string())
+        .ok_or("board-unreadable")?;
+    Ok((url, owner, number.to_string()))
 }
 
 fn run(args: &[String]) -> Result<i32, i32> {
@@ -530,6 +607,7 @@ fn run(args: &[String]) -> Result<i32, i32> {
         findings: parsed.items.iter().filter(|i| !i.security && i.severity != "critical").map(finding).collect(),
         pending,
         filed: Vec::new(),
+        board: None,
         already_open: Vec::new(),
         held: request.hold.clone(),
         fixed: request.fixed.clone(),
@@ -583,10 +661,12 @@ fn run(args: &[String]) -> Result<i32, i32> {
                     group.title,
                     reply.filed.len()
                 );
+                tracker.board(&top, &mut reply);
                 return Err(refuse(reply, "file-failed", message));
             }
         }
     }
+    tracker.board(&top, &mut reply);
     reply.state = Some("filed");
     Ok(output::reply(reply, output::OK))
 }

@@ -52,6 +52,9 @@ case "${1:-} ${2:-}" in
   "pr close")
     pr="$(find_pr "$(target "$@")")"; [ -n "$pr" ] || { echo "no pull requests found" >&2; exit 1; }
     jq '.state = "CLOSED"' "$pr" > "$pr.new" && mv "$pr.new" "$pr" ;;
+  "repo view")
+    [ "$*" = "repo view github.com/acme/project --json projectsV2" ] || unexpected "$@"
+    echo '{"projectsV2":{"Nodes":[]}}' ;;
   "pr checks") echo '[{"name":"suite","bucket":"pass","link":"https://ci.example/1"}]' ;;
   "pr merge")
     pr="$(find_pr "$(target "$@")")"; [ -n "$pr" ] || { echo "no pull requests found" >&2; exit 1; }
