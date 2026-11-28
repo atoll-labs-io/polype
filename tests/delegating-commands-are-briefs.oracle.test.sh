@@ -18,7 +18,7 @@ test_commands_still_lint() {
   # ADR-0120: /po-execute runs po next and nothing else; /po-review gains the same narrow form.
   [ "$(sorted_tools po-execute)" = "Agent|$PO_NEXT_TOOL|Glob|Grep|Read|" ] \
     || fail "po-execute tools are not exactly Read, Glob, Grep, Agent and po next: $(sorted_tools po-execute)"
-  local review="Agent|$PO_NEXT_TOOL|"'Bash("${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" record review:*)|Bash(.polype/hooks/po-gate.sh findings-shape:*)|Glob|Grep|Read|Write|'
+  local review="Agent|$PO_NEXT_TOOL|"'Bash("${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" record review:*)|Bash(.polype/hooks/po-gate.sh findings-shape:*)|Glob|Grep|Read|'
   [ "$(sorted_tools po-review)" = "$review" ] \
     || fail "po-review tools are not its narrow set plus po next: $(sorted_tools po-review)"
   [ "$(sorted_tools po-qa)" = "Agent|Bash|Glob|Grep|Read|" ] \

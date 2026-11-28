@@ -20,11 +20,11 @@ You produce `docs/plans/<id>.md` and its approval; source files are out of reach
 ## By hand
 A subagent skips this paragraph. This plan is written on the session's model, which no command can choose (ADR-0036); start the session on `Model strong`. Run `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" next` and read the story's entry as `/po-drive <id>` does; `po` missing or exiting 2 → stop, naming `polype install`; no `AGENTS.local.md` → stop, naming `/po-setup`. Go on only on `plan` with reason `research, no plan` or `plan-validated refuses`, on `validate-plan`, or on the `ask` whose reason is `Technical choice: waiting for a human`. Any other entry, or a warning naming the story, is reported, an `ask` as a question for the person, and ends the command. At the end, report a new `po next` entry likewise.
 
+## Inputs
 Everything below reads and writes inside `<Worktree root><id>`.
 
 **A plan file already present?** Skip to "Approval" with a summary of it. When it holds the line `Technical choice: waiting for a human`, that choice is the first thing "Approval" puts to the person.
 
-## Inputs
 The story, `docs/research/<id>.md`, `docs/designs/<id>/design.md` when it exists, `AGENTS.md`, `docs/architecture.md` if present, and the accepted ADRs. The test strategy follows the `testing-doctrine` skill.
 
 ## Writing the plan
