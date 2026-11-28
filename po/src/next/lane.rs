@@ -6,7 +6,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::UNIX_EPOCH;
 
-use super::{holding_decision, waiting_dependency, NextAction, Track};
+use super::{dependency_cycle, holding_decision, waiting_dependency, NextAction, Track};
 use crate::context::{goes_to_qa, BlockedBy, Context, Lane, Stage};
 use crate::project::{self, Setting};
 
@@ -57,6 +57,9 @@ pub fn next(context: &Context, lane: &Lane, closed: &[String]) -> NextAction {
         return act("ship", "landed");
     }
     if let Some(dependency) = waiting_dependency(context, id) {
+        if dependency_cycle(context, id) {
+            return act("ask", "dependency cycle");
+        }
         return act("wait", format!("dependency {dependency}"));
     }
     if let Some(decision) = holding_decision(context, id) {

@@ -194,6 +194,32 @@ fn waiting_dependency<'a>(context: &'a Context, id: &str) -> Option<&'a str> {
     story.depends_on.iter().find(|dep| !landed.contains(dep)).map(String::as_str)
 }
 
+/// Whether a path of unshipped dependencies leads from `id` back to `id`.
+fn dependency_cycle(context: &Context, id: &str) -> bool {
+    let (Some(landed), Some(stories)) = (context.landed.as_ref(), context.stories.as_ref()) else {
+        return false;
+    };
+    let mut visited: Vec<&str> = Vec::new();
+    let mut stack: Vec<&str> = vec![id];
+    while let Some(current) = stack.pop() {
+        let Some(story) = stories.find(current) else { continue };
+        for dep in story.depends_on.iter().rev() {
+            if landed.contains(dep) {
+                continue;
+            }
+            let Some(next) = stories.find(dep) else { continue };
+            if next.id == id {
+                return true;
+            }
+            if !visited.contains(&next.id.as_str()) {
+                visited.push(next.id.as_str());
+                stack.push(next.id.as_str());
+            }
+        }
+    }
+    false
+}
+
 /// The first decision, in id order, that names `id` in `blocks` and has not been consumed.
 fn holding_decision<'a>(context: &'a Context, id: &str) -> Option<&'a str> {
     let inbox = context.inbox.as_ref()?;

@@ -103,3 +103,17 @@ case_ships_06_undated_review_falls_back() {
   expect_lane s02-bravo ship 'ship-allowed passes'
   expect_lane s01-alpha wait 'ships serial: s02-bravo'
 }
+
+# A pull request left for a person whose story depends on one not shipped waits for that story
+# first, as s183 wants: the dependency is named, not the merge (#346).
+case_ships_07_merge_waiting_names_its_dependency() {
+  setting 'Merge mode' pr
+  setting 'Ship confirmation' human
+  story s01-alpha command - 'src/a/'
+  story s02-bravo command s01-alpha 'src/b/'
+  start
+  recorded_lane s02-bravo
+  review_in s02-bravo complete 0 yes
+  pushed s02-bravo
+  expect_lane s02-bravo wait 'dependency s01-alpha'
+}
