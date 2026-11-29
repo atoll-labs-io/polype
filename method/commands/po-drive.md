@@ -60,10 +60,12 @@ ADR numbers are a shared resource no `Owns` line can divide, so you assign them 
 The lanes of a wave must **overlap in time**: every subagent of a stage is started before any of them is waited on. No dispatch shape is imposed: a subagent starts in the background and hands the call back at once, so counting messages proves nothing. Each lane's **activity window**, which `## Report` states, shows the overlap. Never two calls for the same story at once. This holds stage by stage: every planner, then every designer, then every implementer, then every qa, then every reviewer — a stage is started whole. A lane whose subagent leaves only once the previous lane has answered overlaps nothing, and `Parallel` buys nothing there.
 
 1. `subagent_type: planner`, `model:` set to `Model strong` — the story id, the absolute worktree path and the action's `track`, under its own contract. The plans that come back are approved as `## Validating a wave's plans` settles it, before any implementer starts.
-2. **The design stage**, for a story with a screen (`AGENTS.md`, Law 1): `subagent_type: designer`, `model:` set to `Model strong` — the story id and the absolute worktree path, under its own contract (`method/agents/designer.md`). Every designer of a wave leaves before any is waited on.
+2. **The design stage**, for a story with a screen (`AGENTS.md`, Law 1): `subagent_type: designer`, `model:` set to `Model strong` — the story id and the absolute worktree path, under its own contract (`method/agents/designer.md`).
 3. `subagent_type: implementer` — the prompt `/po-execute` fixes (`method/commands/po-execute.md`), its appended sentences and model included, word for word, for each lane whose `docs/plans/<id>.md` holds `validated: yes`. A plan without that line never reaches an implementer.
-4. **The QA stage**: `subagent_type: qa` — the model and the prompt `/po-qa` fixes (`method/commands/po-qa.md`), word for word, from its `## Delegation` through `## The evidence commit` (ADR-0102). Every qa of a wave leaves before any is waited on.
+4. **The QA stage**: `subagent_type: qa` — the model and the prompt `/po-qa` fixes (`method/commands/po-qa.md`), word for word, from its `## Delegation` through `## The evidence commit` (ADR-0102).
 5. `subagent_type: reviewer` — the model and the prompt `/po-review` fixes (`method/commands/po-review.md`), word for word, at the `Fix loop:` its `## Fix loop` computes.
+
+Record the total tokens the harness reports for each subagent call before its lane's next stage, a reviewer's before `/po-ship`, since a later row misses the landing and blocks `ship clean`: `cd <worktree> && "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" record tokens <id> <plan|design|execute|qa|review> <total>`, a research-only planner as `plan`, a fix run as `execute`; a refusal is reported and stops nothing.
 
 A lane that stops stays stopped and is reported. A lane that goes to a human goes to the person at once, in a message of its own naming the story, the reason and what the person must decide; it is not asked through AskUserQuestion, which would hold every other lane until the answer came. Meanwhile the other lanes carry on.
 
@@ -80,11 +82,11 @@ Under `human`, the whole wave goes into **one AskUserQuestion**, never one per s
 | --- | --- |
 | Approve every plan | every plan of the wave is approved, and each lane moves on to its implementer |
 | Choose which ones | only the plans the answer names are approved; the others stay as they are |
-| Stop the wave | nothing is approved, and no implementer is dispatched at all |
+| Stop the wave | nothing is approved, and no implementer is dispatched |
 
-`validated: yes` is written through Bash, into the frontmatter of the plans the answer approved and of no other: you have neither Write nor Edit, and a plan nobody named is never approved on your own initiative.
+`validated: yes` is written through Bash, into the frontmatter of the plans the answer approved and of no other: a plan nobody named is never approved on your own initiative.
 
-A plan left unapproved keeps `validated: no`. No implementer is dispatched for it, its lane waits for the next wave, where the plan is offered again; the gate refusing it is the same `po-gate plan-validated <id>` as everywhere else, never your memory of the answer. On `Stop`, the plans stay on disk as the planners wrote them, and the next run resumes at the plan with nothing to redo.
+A plan left unapproved keeps `validated: no`. No implementer is dispatched for it, its lane waits for the next wave, where the plan is offered again; the gate refusing it is the same `po-gate plan-validated <id>` as everywhere else, never your memory of the answer. On `Stop`, the plans stay on disk and the next run resumes at the plan.
 
 ## The verdict, and the fix runs
 A reviewer's answer is recorded **verbatim** into `docs/reviews/<id>.md` in the lane's worktree, through `po record review <id>` as `## Recording` of `/po-review` says, its shape check, re-ask, stops and blocked report for a failed reviewer included. You transcribe it, you do not author it: no severity is yours to choose, no finding yours to soften or drop.
@@ -99,7 +101,7 @@ Each ship is `/po-ship` applied as written: `po-gate ship-allowed <id>` first �
 Under an effective `human` with `Merge mode: pr`, opening the pull request ends that ship but is not the landing: you may open the next one at once. `po-gate ship-allowed <id>` is required before any merge, whatever the value of `Ship confirmation`.
 
 ## The decisions log
-Once the ships are done, after the wave's last ship, record what the wave decided without the person (ADR-0077): append through Bash, to `docs/decisions-log.md` in the repository root, one row per decision — each story launched and each one held back, with why; each fix run started; each re-review of a late commit; each plan approved without a human; each track a planner raised to `full`; each lane handed to a human; each implementation detail you settled without the person; each answer you gave without asking. The file is created from `templates/decisions-log.md` when it is absent. Rows are dated `YYYY-MM-DD` and carry their reason, a security finding as its decision id, never its text; none already there is rewritten.
+After the wave's last ship, record what the wave decided without the person (ADR-0077): append through Bash, to `docs/decisions-log.md` in the repository root, one row per decision — each story launched and each one held back, with why; each fix run started; each re-review of a late commit; each plan approved without a human; each track a planner raised to `full`; each lane handed to a human; each implementation detail you settled without the person; each answer you gave without asking. The file is created from `templates/decisions-log.md` when it is absent. Rows are dated `YYYY-MM-DD` and carry their reason, a security finding as its decision id, never its text; none already there is rewritten.
 
 Land it as `## Landing the framing` of `/po-setup` says, slug `decisions-log`, path `docs/decisions-log.md`, message `docs: decisions log`. A stop of that landing ends the landing, never the wave's report; a log left uncommitted is landed by the next wave together with its own rows. Under `Merge mode: local` with an effective `human`, a "Not now" leaves `docs/decisions-log.md` staged in the root, so the next local ship stops on it until the log is landed.
 
@@ -110,7 +112,7 @@ One table: story · stage reached · plan · verdict · shipped · models. It st
 
 The plan column says who approved it. Under `Plan validation: autonomous`, the report states that the plans were approved without a human reading them and names the stories concerned; under `human`, it states which plans the wave approved and which ones are still waiting for the next wave. It also names every story whose design no human approved (ADR-0019).
 
-The report states, per stage, the activity window of each lane — when its subagent started and when it answered — and whether those windows overlap. A stage whose windows do not overlap is reported as sequential. No line of the report claims that lanes ran at the same time unless their activity windows show it; the number of messages the dispatch took is not evidence of anything.
+The report states, per stage, the activity window of each lane — when its subagent started and when it answered — and whether those windows overlap. A stage whose windows do not overlap is reported as sequential. No line of the report claims that lanes ran at the same time unless their activity windows show it.
 
 With `$ARGUMENTS` set to `status`, run `"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/polype/po" state`, report what it returns, and launch or write nothing. Per lane in flight: the story, its next action and reason, its worktree path; a lane whose reason is `landed` is listed among them as a merged lane waiting for cleanup, with its pull request URL. Then what each held story waits for: its reason, or a pull request waiting for a human merge, with its URL.
 

@@ -19,7 +19,7 @@ The message you receive names the worktree and the story id. Your shell forgets 
 
 - `git -C <path> rev-parse --abbrev-ref HEAD` not printing `story/<id>` → stop and report what it printed.
 - `<path>` equal to the repository root, or a detached HEAD → stop and report.
-- `git -C <path> status --porcelain` listing a change you did not write, other than `docs/research/<id>.md` and `docs/plans/<id>.md` and the oracle files that `## Acceptance tests` of the plan names, once that plan is on disk → stop and report.
+- `git -C <path> status --porcelain` listing a change you did not write, other than `docs/research/<id>.md`, `docs/plans/<id>.md`, `docs/tokens/<id>.md` and the oracle files that `## Acceptance tests` of the plan names, once that plan is on disk → stop and report.
 - A setting you need missing, or the story id matching no story of `docs/stories.md` → stop and report; never guess either one.
 
 Never run `git worktree add`, `switch`, `checkout` or `stash`: the driver prepared this lane (ADR-0016), and repairing a mismatch yourself would hide it from everyone.

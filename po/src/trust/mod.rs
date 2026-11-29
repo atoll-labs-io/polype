@@ -5,6 +5,8 @@ pub mod forge;
 mod landed;
 mod signals;
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 use crate::context::Context;
@@ -20,6 +22,13 @@ pub struct Trust {
     pub track: Option<String>,
     pub duration_s: Option<u64>,
     pub cost_usd: Option<f64>,
+    pub tokens: Option<Tokens>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Tokens {
+    pub total: u64,
+    pub stages: BTreeMap<String, u64>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -62,7 +71,7 @@ pub fn shipped(context: &Context, options: &StateOptions) -> Option<Vec<Shipped>
     let spec = |commit: &str, folder: &str, id: &str| format!("{commit}:docs/{folder}/{id}.md");
     let specs: Vec<String> = selected
         .iter()
-        .flat_map(|(id, commit)| ["reviews", "plans", "verif"].map(|folder| spec(commit, folder, id)))
+        .flat_map(|(id, commit)| ["reviews", "plans", "verif", "tokens"].map(|folder| spec(commit, folder, id)))
         .collect();
     let blobs = landed::read_blobs(&context.project, &specs);
     let forge = if options.remote { forge::Forge::of(&context.project) } else { None };
@@ -86,6 +95,7 @@ pub fn shipped(context: &Context, options: &StateOptions) -> Option<Vec<Shipped>
                         track: signals::track(file("plans")),
                         duration_s: signals::duration(file("verif")),
                         cost_usd: None,
+                        tokens: signals::tokens(file("tokens")),
                     }),
                 }
             })

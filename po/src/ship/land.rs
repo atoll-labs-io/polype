@@ -428,9 +428,10 @@ fn checks(top: &Path, id: &str, settings: &Settings, routes: Option<bool>) -> Re
     Ok(done)
 }
 
-/// Commits the review and the record rows the checks appended on `story/<id>`, so they land with it.
+/// Commits the review, the record rows the checks appended and the token rows recorded since the
+/// implementer's commit on `story/<id>`, so they land with it (ADR-0145).
 fn commit_docs(top: &Path, id: &str) -> Result<Option<String>, i32> {
-    let paths: Vec<String> = [format!("docs/reviews/{id}.md"), format!("docs/verif/{id}.md")]
+    let paths: Vec<String> = [format!("docs/reviews/{id}.md"), format!("docs/verif/{id}.md"), format!("docs/tokens/{id}.md")]
         .into_iter()
         .filter(|path| top.join(path).is_file())
         .filter(|path| project::git(top, &["status", "--porcelain", "--", path]).is_some_and(|out| !out.trim().is_empty()))
