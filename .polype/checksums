@@ -6,8 +6,8 @@
 1271924568 923 .polype/templates/design-brief.md
 4167975288 1328 .polype/templates/design-screen.md
 3828095113 1449 .polype/templates/design-system.md
-2785849946 4074 .polype/templates/plan-flow.md
-675981949 2864 .polype/templates/plan.md
+546821771 4073 .polype/templates/plan-flow.md
+4240489271 2863 .polype/templates/plan.md
 2108374698 2048 .polype/templates/prd.md
 3414052628 3683 .polype/templates/profile.md
 510594529 1721 .polype/templates/qa.md
@@ -17,7 +17,7 @@
 2457356057 1737 .polype/templates/stories-review.md
 2623356186 2051 .polype/templates/verification-record.md
 4272742045 39677 .polype/hooks/po-bounds.sh
-1834982246 38434 .polype/hooks/po-gate.sh
+547347017 39026 .polype/hooks/po-gate.sh
 2128204330 10694 .polype/hooks/po-intake.sh
 1537413280 3470 .polype/hooks/po-run.sh
 4047182899 5696 .polype/hooks/po-session.sh
