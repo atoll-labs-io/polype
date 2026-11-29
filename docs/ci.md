@@ -12,6 +12,8 @@ Sur les runners hébergés de GitHub, par `.github/workflows/ci.yml` : à chaque
 
 Sur une pull request, le checkout prend le commit de fusion que GitHub prépare avec le dépôt de base, avec tout l'historique (`fetch-depth: 0`) : `origin/main` y est la base, et le check juge la fusion de la pull request avec `main`, non plus sa tête. Le contournement par `head_ref` n'a plus lieu d'être depuis que s181 a corrigé #221 : la suite clone une source dont `main` pointe sur `HEAD`, et son `git pull` marche aussi depuis une HEAD détachée.
 
+Les dépendances de `po/` ont leur propre workflow, `.github/workflows/deny.yml`, dans un job `deny` : il lance `cargo-deny check` sur `po/` à chaque pull request et à chaque push sur `main`, pour que `ci.yml` reste un simple appel de `bin/po-ci` (ADR-0105). Il passe au rouge sur une alerte RustSec, une crate retirée (yanked), une source autre que crates.io ou une licence hors de la liste de `deny.toml`. L'action et `actions/checkout` sont épinglés sur des commits. Une nouvelle alerte rend rouge toutes les pull requests jusqu'à la mise à jour de la crate (ce qui monte la version de `po`, ADR-0122), ou jusqu'à ce que `deny.toml` l'ignore avec sa raison. Voir [ADR-0142](decisions/ADR-0142-les-dependances-de-po-passent-par-cargo-deny-a-chaque-pull-request.md).
+
 Passer à Forgejo Actions revient à déplacer ce fichier : Forgejo lit la même syntaxe (#75), et l'installation de `jq` se passe de `sudo` quand le runner tourne en root.
 
 ## Publier une version
@@ -63,6 +65,6 @@ Aucun agent ne règle la protection de `main`. Pour exiger le check sur GitHub :
 
 1. Settings → Rules → Rulesets (ou Settings → Branches → règle de protection) pour `main`.
 2. Cocher « Require status checks to pass ».
-3. Ajouter le check `suite`.
+3. Ajouter les checks `suite` et `deny`.
 
-Le check `suite` n'est proposé qu'après avoir tourné une première fois sur le dépôt.
+Chacun de ces checks n'est proposé qu'après avoir tourné une première fois sur le dépôt.
