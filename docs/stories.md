@@ -3685,7 +3685,7 @@ Le porteur veut qu'un projet construit avec Polype consomme le moins de tokens p
 - **Complexité** : 3
 - **Dépend de** : s226-po-leaves-chrono-for-jiff
 - **Surface** : command
-- **Owns** : `po/`, `bin/polype`, `method/commands/po-drive.md`, `method/commands/po-execute.md`, `method/commands/po-review.md`, `method/commands/po-qa.md`, `method/commands/po-plan.md`, `method/commands/po-design.md`, `docs/interface-agent.md`, `docs/decisions/`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/trust-signals.oracle.test.sh`, `tests/tokens-are-measured.oracle.test.sh`, `tests/tokens-are-measured.test.sh`
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-drive.md`, `method/commands/po-execute.md`, `method/commands/po-review.md`, `method/commands/po-qa.md`, `method/commands/po-plan.md`, `method/commands/po-design.md`, `method/AGENTS.md`, `method/agents/planner.md`, `method/agents/designer.md`, `method/agents/implementer.md`, `docs/interface-agent.md`, `docs/decisions/`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/trust-signals.oracle.test.sh`, `tests/tokens-are-measured.oracle.test.sh`, `tests/tokens-are-measured.test.sh`
 
 **Critères d'acceptation**
 - [ ] `stage_tokens_recorded` — une étape dont le lead donne le total de tokens de son subagent le voit consigné, une ligne par étape, dans un fichier de la story que `po` lit.
