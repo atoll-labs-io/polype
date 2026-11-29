@@ -274,5 +274,5 @@ fn stale(path: &Path, held: &str) -> bool {
 }
 
 fn now() -> String {
-    chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false)
+    crate::clock::local_now()
 }

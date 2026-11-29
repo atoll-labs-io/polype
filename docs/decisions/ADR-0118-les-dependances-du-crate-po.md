@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-13
 scope: story s164-state-as-json
 supersedes: []
-superseded-by: []
+superseded-by: [ADR-0144]
 ---
 
 # ADR-0118 — Les dépendances du crate `po`

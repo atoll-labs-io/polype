@@ -246,7 +246,7 @@ fn write_private(project: &Project, folder: &Path, id: &str, text: &str) -> std:
     std::fs::DirBuilder::new().recursive(true).mode(0o700).create(folder)?;
     let folder = folder.canonicalize()?;
     check_outside(project, &folder).map_err(|(_, _, message)| std::io::Error::other(message))?;
-    let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ");
+    let stamp = crate::clock::utc_compact_now();
     let file = folder.join(format!("{id}-{stamp}-{}.md", std::process::id()));
     let mut out = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&file)?;
     let written = out.write_all(format!("# Security findings — {id}\n\n{text}").as_bytes());

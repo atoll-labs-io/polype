@@ -450,7 +450,7 @@ impl Tracker {
             }
             Tracker::Taskwarrior(name) => {
                 let uuid = uuid()?;
-                let entry = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
+                let entry = crate::clock::utc_compact_now();
                 let value = json!({
                     "uuid": uuid,
                     "description": group.title,

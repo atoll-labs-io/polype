@@ -259,8 +259,8 @@ fn recorded(text: &str) -> Option<(i64, u32)> {
         .windows(2)
         .filter(|pair| pair[0].starts_with("Method version:"))
         .filter_map(|pair| pair[1].strip_prefix("Recorded:"))
-        .filter_map(|value| chrono::DateTime::parse_from_rfc3339(value.trim()).ok())
-        .map(|date| (date.timestamp(), 0))
+        .filter_map(|value| crate::clock::epoch_seconds(value.trim()))
+        .map(|seconds| (seconds, 0))
         .max()
 }
 

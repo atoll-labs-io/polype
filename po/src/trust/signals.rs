@@ -1,8 +1,6 @@
 //! The trust signals a review, a plan and a verification record carry, read from their text. What
 //! a file does not say plainly is `None`, never a default.
 
-use chrono::DateTime;
-
 #[derive(Default)]
 pub struct Review {
     pub method_version: Option<String>,
@@ -138,5 +136,5 @@ fn time_cell(cell: &str) -> Option<(i64, Option<i64>)> {
         Some((time, seconds)) => (time, Some(seconds.parse::<u32>().ok()? as i64)),
         None => (cell, None),
     };
-    Some((DateTime::parse_from_rfc3339(time).ok()?.timestamp(), length))
+    Some((crate::clock::epoch_seconds(time)?, length))
 }
