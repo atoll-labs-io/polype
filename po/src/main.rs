@@ -1,3 +1,4 @@
+mod clock;
 mod context;
 mod help;
 mod inbox;

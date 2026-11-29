@@ -229,7 +229,7 @@ pub fn main(args: &[String]) -> i32 {
     };
     // Taken once, so both writes of a review with security findings carry the same date.
     let recorded = (kind == Kind::Review)
-        .then(|| chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, false));
+        .then(crate::clock::local_now);
     let text_with = |count_line: &str| {
         let mut body = match &security {
             Some((split, _)) => split.public(count_line),

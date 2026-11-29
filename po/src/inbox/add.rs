@@ -4,7 +4,6 @@ use std::collections::HashSet;
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
 
-use chrono::SecondsFormat;
 use serde_json::Value;
 
 use super::decision::{id_number, is_story_id, Decision, NewDecision};
@@ -228,7 +227,7 @@ fn write(dir: &Path, new: NewDecision) -> io::Result<Decision> {
     std::fs::create_dir_all(dir)?;
     let mut decision = Decision {
         id: String::new(),
-        asked: Some(chrono::Local::now().to_rfc3339_opts(SecondsFormat::Secs, false)),
+        asked: Some(crate::clock::local_now()),
         motive: Some(serde_json::to_value(new.motive)?),
         sensitive: Some(new.sensitive),
         question: Some(new.question),
