@@ -495,3 +495,5 @@ A decision the person took is not logged here: it is an ADR or a story.
 | 2026-11-28 | s222-next-names-a-dependency-cycle | Marked the review's `docs/stories.md` major as fixed when filing | False positive: the reviewer's local `main` was stale; the change landed on `main` through #562 |
 | 2026-11-28 | s220-po-dependencies-checked | Held at ship: the first real `deny` run fails on RUSTSEC-2026-0543 (chrono unmaintained); put to the owner as d-0068; the review's security finding held as d-0067 | Accepting an unmaintained dependency and a supply-chain finding are the owner's calls |
 | 2026-11-28 | — | Closed #547 as a duplicate of #545; filed #553, #561, #567, #572 from planners' and reviewers' notes | Law 7 |
+| 2026-11-29 | s220-po-dependencies-checked | Fix run after the failed `deny` check: ignored RUSTSEC-2026-0543 in `deny.toml` with its reason; shipped at fix loop 1 with `deny` green; filed the chrono move as #576 | Owner's decision d-0068 |
+| 2026-11-29 | s220-po-dependencies-checked | Answered d-0069 like d-0067 (ship, handle later) | Same security finding, `deny.yml` unchanged since the owner answered d-0067 |
