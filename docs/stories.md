@@ -3644,6 +3644,37 @@ Le 2026-11-26, le porteur a fait trier les issues ouvertes : 66 fermées, 7 parq
 
 **Notes pour l'agent** : `method/commands/po-review.md:9` donne `Write`, `:34` dit « Write nothing by hand ». `po-plan.md:21-25` et `po-design.md:14-16` placent des paragraphes utiles au subagent sous `## By hand`, après « A subagent skips this paragraph ». `po-design.md:14` accepte `plan` avec la raison `plan-validated refuses`. `po-bounds.sh:803-805` reste tel quel. Le critère `implementer_probe_rule` parle au modèle : le reviewer le juge à la lecture. Retire autant de mots que tu en ajoutes.
 
+### s225-polype-is-apache-licensed — Polype est publié sous licence Apache-2.0
+**En tant que** porteur **je veux** que le dépôt porte une licence Apache-2.0 au nom d'ATOLL LABS, que `po` la déclare et que cargo-deny vérifie les dépendances par rapport à elle **afin que** chacun ait le droit de réutiliser Polype, comme le veut la convention open core d'atoll (#567, décision du porteur du 2026-11-29, atoll-0001).
+
+- **Complexité** : 1
+- **Dépend de** : —
+- **Surface** : —
+- **Owns** : `LICENSE`, `README.md`, `po/`, `bin/polype`, `deny.toml`, `tests/polype-is-apache-licensed.oracle.test.sh`
+
+**Critères d'acceptation**
+- [ ] `license_file_is_apache` — `LICENSE` à la racine est le texte de la licence Apache-2.0, avec la ligne « Copyright 2026 ATOLL LABS ».
+- [ ] `po_declares_its_license` — `po/Cargo.toml` déclare `license = "Apache-2.0"`, et `deny.toml` ne dispense plus `po` de la vérification des licences (`[licenses.private]`).
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : prends le texte officiel de la licence Apache-2.0 sans le modifier (appendice compris, avec la ligne de copyright remplie). Le README dit en une ligne sous quelle licence est le dépôt. `deny.toml` porte aujourd'hui `[licenses.private] ignore = true` faute de licence pour `po` ; Apache-2.0 est déjà dans l'allow-list. `po` est à 0.13.4.
+
+### s226-po-leaves-chrono-for-jiff — `po` quitte chrono pour jiff
+**En tant que** porteur **je veux** que `po` date et horodate avec jiff, et que `deny.toml` n'ignore plus l'avis RUSTSEC-2026-0543 **afin que** `po` ne dépende plus d'une crate abandonnée et que le check `deny` reste strict sans exception (#576, décision du porteur du 2026-11-29 : jiff plutôt que time).
+
+- **Complexité** : 3
+- **Dépend de** : s225-polype-is-apache-licensed
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `deny.toml`, `docs/decisions/`, `tests/po-leaves-chrono-for-jiff.oracle.test.sh`, `tests/po-leaves-chrono-for-jiff.test.sh`
+
+**Critères d'acceptation**
+- [ ] `no_chrono_left` — ni `po/Cargo.toml` ni `po/Cargo.lock` ne nomment chrono, et `deny.toml` n'a plus d'entrée pour RUSTSEC-2026-0543.
+- [ ] `timestamps_unchanged` — les horodatages que `po` écrit (décisions de la boîte, relevés, rapports, signaux de confiance) gardent le même format qu'avant, fuseau compris, et se relisent comme avant.
+- [ ] `adr_records_the_choice` — un ADR consigne le choix de jiff, les options écartées (time, garder chrono) et pourquoi.
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : chrono sert dans `po/src/record/mod.rs`, `po/src/record/security.rs`, `po/src/ship/file.rs`, `po/src/inbox/add.rs`, `po/src/inbox/rewrite.rs`, `po/src/next/lane.rs`, `po/src/run/mod.rs` et `po/src/trust/signals.rs`. Raisons du porteur pour jiff : API simple, proche de Temporal, fuseau local fiable par la base tz du système ; `time` ne garantit pas le fuseau local dans un programme multithread sous Unix. Les fichiers déjà écrits par un `po` antérieur (`.polype/inbox/*.json`, relevés) doivent se relire. Les tests qui fixent un horodatage se trouvent avec `grep -rn 'T[0-9][0-9]:' tests/` ; s'il en faut un hors de `Owns`, dis-le au plan.
+
 ## M23 — Le cadrage et la version des projets (à cadrer)
 
 Ce jalon n'est pas découpé : il se cadre avec le porteur quand le prochain produit se cadre, parce que ce qu'il porte ne se vérifie que sur un produit (décision d-0026). Ce qu'il doit porter : l'ordre du cadrage, périmètre, architecture, stories, revue des stories, design system (ADR-0110, #212), avec l'exigence du porteur sur `/po-architect` — l'architecture se décide avec la personne, chaque choix technique détaillé avec ses pour et ses contre ; la discipline de version d'un projet construit avec Polype, que l'ADR-0122 annonce (schéma de version, qui monte le numéro et quand, journal des changements, étiquettes de publication) ; le constat #230 (`/po-setup` ne dit plus comment changer un `Ship confirmation` choisi) ; et une story que le porteur y a placée le 2026-11-18 (décisions d-0038 et d-0039) : `po` se reconstruit à l'identique, pour que la personne qui fait atterrir les sommes d'une version les compare à une construction faite chez elle, ce qui lève le risque que l'ADR-0129 accepte en attendant. Après M22, un jalon de méthode ne s'ouvre que pour un défaut vu sur un produit ou par une décision stratégique écrite du porteur (ADR-0108) ; s153, s154 et s155 attendent ce titre-là.
