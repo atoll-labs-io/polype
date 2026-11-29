@@ -3675,6 +3675,85 @@ Le 2026-11-26, le porteur a fait trier les issues ouvertes : 66 fermées, 7 parq
 
 **Notes pour l'agent** : chrono sert dans `po/src/record/mod.rs`, `po/src/record/security.rs`, `po/src/ship/file.rs`, `po/src/inbox/add.rs`, `po/src/inbox/rewrite.rs`, `po/src/next/lane.rs`, `po/src/run/mod.rs` et `po/src/trust/signals.rs`. Raisons du porteur pour jiff : API simple, proche de Temporal, fuseau local fiable par la base tz du système ; `time` ne garantit pas le fuseau local dans un programme multithread sous Unix. Les fichiers déjà écrits par un `po` antérieur (`.polype/inbox/*.json`, relevés) doivent se relire. Les tests qui fixent un horodatage se trouvent avec `grep -rn 'T[0-9][0-9]:' tests/` ; s'il en faut un hors de `Owns`, dis-le au plan.
 
+## Moins de tokens — décision du porteur du 2026-11-29 (#399, #398)
+
+Le porteur veut qu'un projet construit avec Polype consomme le moins de tokens possible. Le 2026-11-29, il a choisi quatre leviers : mesurer d'abord, ne plus recopier les reviews, choisir le modèle selon l'étape, et sortir du modèle toute la logique qui peut l'être. Il a aussi choisi que Polype écrive le modèle de la session dans le réglage local du projet (#398). C'est la décision stratégique écrite qu'exige `docs/direction.md` pour ouvrir ce jalon. Les stories qui touchent `po/` s'enchaînent (ADR-0122).
+
+### s227-tokens-are-measured — Les tokens de chaque étape sont relevés
+**En tant que** porteur **je veux** que chaque étape d'une story (plan, design, exécution, QA, review) laisse le nombre de tokens qu'elle a coûté, et que `po state` les additionne par story **afin de** juger chaque économie de #399 sur des chiffres et non à l'intuition.
+
+- **Complexité** : 3
+- **Dépend de** : s226-po-leaves-chrono-for-jiff
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-drive.md`, `method/commands/po-execute.md`, `method/commands/po-review.md`, `method/commands/po-qa.md`, `method/commands/po-plan.md`, `method/commands/po-design.md`, `method/templates/verif.md`, `docs/interface-agent.md`, `docs/decisions/`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/tokens-are-measured.oracle.test.sh`, `tests/tokens-are-measured.test.sh`
+
+**Critères d'acceptation**
+- [ ] `stage_tokens_recorded` — une étape dont le lead donne le total de tokens de son subagent le voit consigné, une ligne par étape, dans un fichier de la story que `po` lit.
+- [ ] `state_sums_tokens` — `po state` rend, par story livrée, le total de tokens et son détail par étape, et `null` quand rien n'a été relevé.
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : seul le lead voit le total d'un subagent (le harnais le lui rend à la fin de chaque appel) ; `po` ne peut pas le mesurer seul. `po state` porte déjà des signaux de confiance par story livrée (`po/src/trust/`, s170 : `duration_s`, `cost_usd`) : pars de là plutôt que d'inventer un second canal. Où vit la ligne (le relevé `docs/verif/<id>.md`, la review, un fichier à part) est au plan. Le budget de mots de `method/` est serré : retire autant de mots que tu en ajoutes.
+
+### s228-review-reaches-the-record-unretyped — La réponse du reviewer arrive au relevé sans être recopiée
+**En tant que** porteur **je veux** que la réponse du reviewer soit consignée par `po record review` sans que le lead la relise et la retape **afin qu'**une review ne soit plus payée trois fois — écrite, lue, réécrite (#399).
+
+- **Complexité** : 3
+- **Dépend de** : s227-tokens-are-measured
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-review.md`, `method/commands/po-drive.md`, `method/agents/reviewer.md`, `method/hooks/po-bounds.sh`, `docs/interface-agent.md`, `docs/decisions/`, `tests/journey/`, `tests/review-reaches-the-record-unretyped.oracle.test.sh`, `tests/review-reaches-the-record-unretyped.test.sh`
+
+**Critères d'acceptation**
+- [ ] `answer_recorded_without_lead` — la réponse d'un reviewer est consignée dans `docs/reviews/<id>.md` par `po record review`, contrôle de forme compris, sans que son texte passe par le lead.
+- [ ] `judge_still_cannot_write_code` — le reviewer ne peut toujours écrire aucun fichier de code ni la review à la main : seul `po record` écrit le relevé (Loi 2, `po-bounds`).
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : aujourd'hui le reviewer rend sa réponse au lead, qui la passe telle quelle à `po record review` par un heredoc (`method/commands/po-review.md`, `## Recording`). Les juges n'ont pas `Write` (convention de `AGENTS.local.md`) ; le reviewer a `Bash`, borné par `po-bounds`. Comment la réponse rejoint `po record` (le reviewer lance lui-même `po record`, ou un fichier que `po record` lit) est un choix technique : s'il touche une borne de sécurité, le plan porte `Technical choice: waiting for a human`. Mesure l'effet avec s227.
+
+### s229-ship-runs-as-one-command — Un ship se lance en une commande
+**En tant que** porteur **je veux** qu'une commande de `po` enchaîne tout le ship d'une story — porte, règle de la forge, commit d'atterrissage, pull request, attente des checks, fusion, dépôt des findings, nettoyage — et que le modèle n'écrive plus que la description de la pull request **afin que** cette suite mécanique ne coûte plus de tokens ni de tours de lead (#399).
+
+- **Complexité** : 3
+- **Dépend de** : s228-review-reaches-the-record-unretyped
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-ship.md`, `method/commands/po-drive.md`, `docs/interface-agent.md`, `docs/decisions/`, `tests/journey/`, `tests/fixtures/driver-cases/`, `tests/ship-runs-as-one-command.oracle.test.sh`, `tests/ship-runs-as-one-command.test.sh`
+
+**Critères d'acceptation**
+- [ ] `one_call_lands_and_cleans` — avec une doublure de forge dont les checks passent, une seule commande mène une story revue jusqu'à la fusion prouvée, aux findings déposés et au worktree nettoyé.
+- [ ] `every_stop_kept` — chaque arrêt d'aujourd'hui (porte refusée, check rouge, conflit, pull request fermée, finding de sécurité tenu, confirmation humaine) arrête la commande au même endroit, avec la même raison.
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : les morceaux existent déjà (`po ship forge`, `land`, `push`, `file`, `clean`, `po/src/ship/`) ; `/po-ship` les enchaîne en prose, et le lead les a lancés un par un sur s216 à s226. Le jugement qui reste au modèle : la description de la pull request et le tri des findings de sécurité (`--hold`), qui doit rester possible. L'attente des checks peut durer 30 minutes : la commande doit pouvoir être relancée sans rien refaire.
+
+### s230-model-follows-the-stage — Le modèle suit l'étape autant que la story
+**En tant que** porteur **je veux** pouvoir donner à chaque étape (plan, design, exécution, QA, review) son propre modèle, en plus de la règle par complexité **afin de** ne payer le modèle fort que là où les mesures de s227 montrent qu'il sert (#399).
+
+- **Complexité** : 2
+- **Dépend de** : s229-ship-runs-as-one-command
+- **Surface** : command
+- **Owns** : `method/templates/agents-local.md`, `method/commands/po-drive.md`, `method/commands/po-execute.md`, `method/commands/po-review.md`, `method/commands/po-qa.md`, `method/commands/po-plan.md`, `method/commands/po-design.md`, `method/commands/po-setup.md`, `po/`, `bin/polype`, `docs/decisions/`, `tests/model-follows-the-stage.oracle.test.sh`
+
+**Critères d'acceptation**
+- [ ] `stage_model_setting` — un réglage par étape, lu par la commande qui délègue, choisit le modèle de ce subagent ; absent, le comportement d'aujourd'hui est gardé (`Model strong`, `Model light`, `Light up to`).
+- [ ] `defaults_unchanged` — un projet qui ne règle rien voit chaque subagent prendre le même modèle qu'avant.
+- [ ] `version_raised` — la version de `po` monte si `po` change (ADR-0122).
+
+**Notes pour l'agent** : `method/commands/po-execute.md` (`## Model`) porte la règle actuelle ; ADR-0036 dit que le modèle de la session n'est le choix de personne (s231 le complète). Chaque réglage ajouté doit exister dans `method/templates/agents-local.md` et figurer sur la ligne `Reads settings:` de chaque commande qui le lit (`bin/po-lint`). Le choix des valeurs par défaut reste au porteur, après les mesures de s227.
+
+### s231-setup-writes-the-session-model — L'installation écrit le modèle de la session du projet
+**En tant que** porteur **je veux** que `/po-setup` et l'installeur écrivent le modèle par défaut de la session dans `.claude/settings.local.json` du projet, à partir d'un réglage `Session model` **afin que** chaque projet Polype démarre sur le bon modèle sans réglage à la main (#398, décision du porteur du 2026-11-29 : fichier local, non commité).
+
+- **Complexité** : 3
+- **Dépend de** : s230-model-follows-the-stage
+- **Surface** : command
+- **Owns** : `bin/polype`, `method/commands/po-setup.md`, `method/templates/agents-local.md`, `docs/installation.md`, `docs/decisions/`, `po/`, `tests/setup-writes-the-session-model.oracle.test.sh`, `tests/setup-writes-the-session-model.test.sh`
+
+**Critères d'acceptation**
+- [ ] `session_model_written` — avec `Session model: <valeur>`, l'installation pose `"model": "<valeur>"` dans `.claude/settings.local.json` du projet et dit ce qu'elle a écrit et où.
+- [ ] `other_keys_kept` — les autres clés du fichier restent intactes, et une valeur posée à la main n'est pas écrasée sans le dire.
+- [ ] `adr_records_the_choice` — un ADR consigne le choix (fichier local plutôt que `.claude/settings.json` commité, valeur tirée d'un réglage à part plutôt que de `Model strong`) et ce qu'il ajoute à l'ADR-0036.
+
+**Notes pour l'agent** : les réglages de Claude Code s'empilent : global < `.claude/settings.json` du projet < `.claude/settings.local.json`. Les hooks de Polype vivent déjà dans `.claude/settings.json`, que l'installeur fusionne (`po-session`) : reprends cette fusion. `.claude/settings.local.json` ne doit jamais être commité (vérifie `.gitignore`). Avec `Session model: —`, rien n'est écrit.
+
 ## M23 — Le cadrage et la version des projets (à cadrer)
 
 Ce jalon n'est pas découpé : il se cadre avec le porteur quand le prochain produit se cadre, parce que ce qu'il porte ne se vérifie que sur un produit (décision d-0026). Ce qu'il doit porter : l'ordre du cadrage, périmètre, architecture, stories, revue des stories, design system (ADR-0110, #212), avec l'exigence du porteur sur `/po-architect` — l'architecture se décide avec la personne, chaque choix technique détaillé avec ses pour et ses contre ; la discipline de version d'un projet construit avec Polype, que l'ADR-0122 annonce (schéma de version, qui monte le numéro et quand, journal des changements, étiquettes de publication) ; le constat #230 (`/po-setup` ne dit plus comment changer un `Ship confirmation` choisi) ; et une story que le porteur y a placée le 2026-11-18 (décisions d-0038 et d-0039) : `po` se reconstruit à l'identique, pour que la personne qui fait atterrir les sommes d'une version les compare à une construction faite chez elle, ce qui lève le risque que l'ADR-0129 accepte en attendant. Après M22, un jalon de méthode ne s'ouvre que pour un défaut vu sur un produit ou par une décision stratégique écrite du porteur (ADR-0108) ; s153, s154 et s155 attendent ce titre-là.
