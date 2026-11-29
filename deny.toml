@@ -8,10 +8,6 @@ ignore = ["RUSTSEC-2026-0543"]
 [licenses]
 allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
 
-[licenses.private]
-# po is publish = false and declares no license.
-ignore = true
-
 [bans]
 # Two versions of syn today.
 multiple-versions = "warn"

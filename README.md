@@ -154,9 +154,10 @@ Pour un projet qui tournait sous `/spec` et `/drive`, [docs/migration.md](docs/m
 ## Dans le dépôt
 
 - `method/` — la source : les règles, les commandes `po-*`, les subagents, les skills, les templates et les hooks.
-- `bin/polype` — l'installeur ; `bin/polype-dev-install` en est un alias pour les scripts existants.
+- `bin/polype` — l'installeur ; `bin/polype-dev-install` en est un alias pour les scripts.
 - `docs/` — la conception ([docs/conception.md](docs/conception.md)), les décisions dans `docs/decisions/`, la matrice de parité et les jalons.
-- `tests/` — la suite bash qui vérifie que la méthode dit bien ce qu'elle doit dire (`bash tests/run.sh`).
+- `tests/` — la suite bash qui vérifie la méthode (`bash tests/run.sh`).
+- `LICENSE` — la licence Apache-2.0 d'ATOLL LABS.
 
 ## Inspiration
 
