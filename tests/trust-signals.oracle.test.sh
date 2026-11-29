@@ -161,7 +161,7 @@ test_shipped_stories_carry_trust() {
   jq -e --arg c "$(landed --short=7 s03-now-full)" '.shipped[0].commit == $c' <<< "$OUT" >/dev/null \
     || fail "shipped[].commit is not the short landed commit: $(jq -c .shipped[0] <<< "$OUT")"
   jq -e 'all(.shipped[]; .trust | keys == (["checks", "cost_usd", "duration_s", "fix_loops", "max_severity",
-      "method_version", "not_verified", "oracle", "track"]))' <<< "$OUT" >/dev/null \
+      "method_version", "not_verified", "oracle", "tokens", "track"]))' <<< "$OUT" >/dev/null \
     || fail "a trust object does not carry exactly the fields of the contract: $(jq -c .shipped <<< "$OUT")"
   trust_is s03-now-full '{oracle, fix_loops, max_severity, not_verified, method_version, track}' \
     '{"oracle": "changed-with-reason", "fix_loops": 1, "max_severity": "major", "not_verified": 3,
@@ -192,7 +192,8 @@ test_unknown_is_null_never_guessed() {
       "oracle": "none"}'
   trust_is s01-old-odd '.duration_s' 'null'
   trust_is s02-old-bare '.' '{"checks": null, "oracle": null, "fix_loops": null, "max_severity": null,
-    "not_verified": null, "method_version": null, "track": null, "duration_s": null, "cost_usd": null}'
+    "not_verified": null, "method_version": null, "track": null, "duration_s": null, "cost_usd": null,
+    "tokens": null}'
 }
 
 test_checks_are_read_only_on_request() {

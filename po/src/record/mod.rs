@@ -5,6 +5,7 @@
 mod compose;
 mod gate;
 mod security;
+pub(crate) mod tokens;
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -68,7 +69,7 @@ fn refuse(code: i32, error: &str, message: impl Into<String>, written: bool) -> 
     )
 }
 
-pub(crate) const USAGE: &str = "usage: po record review <id> [--composed] | po record qa <id>, the answer on stdin";
+pub(crate) const USAGE: &str = "usage: po record review <id> [--composed] | po record qa <id>, the answer on stdin | po record tokens <id> <plan|design|execute|qa|review> <count>";
 
 fn parse(args: &[String]) -> Result<Request, i32> {
     let kind = match args.first().map(String::as_str) {
@@ -141,6 +142,9 @@ fn read_first_line(path: &Path) -> Option<String> {
 }
 
 pub fn main(args: &[String]) -> i32 {
+    if args.first().map(String::as_str) == Some("tokens") {
+        return tokens::main(&args[1..]);
+    }
     let request = match parse(args) {
         Ok(request) => request,
         Err(code) => return code,

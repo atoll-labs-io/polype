@@ -17,7 +17,7 @@ The message you receive names the worktree and the story id. Your shell forgets 
 
 - `git -C <path> rev-parse --abbrev-ref HEAD` not printing `story/<id>` → stop and report what it printed.
 - `<path>` equal to the repository root, or a detached HEAD → stop and report.
-- `git -C <path> status --porcelain` listing a change you did not write, other than `docs/research/<id>.md`, `docs/plans/<id>.md`, `docs/designs/<id>/` and the oracle files that `## Acceptance tests` of the plan names → stop and report.
+- `git -C <path> status --porcelain` listing a change you did not write, other than `docs/research/<id>.md`, `docs/plans/<id>.md`, `docs/designs/<id>/`, `docs/tokens/<id>.md` and the oracle files that `## Acceptance tests` of the plan names → stop and report.
 - `docs/design-system.md` missing in that worktree → stop and report that nothing has been recorded to compose a screen from.
 - `Design source` at `—`, or another setting you need missing → stop and report; never guess one, and never pick `internal` or `external` for the project.
 - The story showing no screen → stop and report, writing nothing.
@@ -30,7 +30,7 @@ You do not restate `/po-design`, you are bound by it: read `method/commands/po-d
 - **Derived or new** — split the screen into regions and hold each one against the patterns and components `docs/design-system.md` lists. Every region mapped: the screen is derived, and its note records the pattern it reuses and the deltas only, with no artefact. One region needing a layout the system does not hold: the screen is new.
 - **The note** — fill `templates/design-screen.md` into `docs/designs/<id>/design.md`, naming components, variants and tokens as the inventory names them. What the screen needs and the system lacks goes to the note's `## Gaps`: recorded, never invented.
 - **One artefact at most** — a new screen gets exactly one, chosen by `Design source`: `internal` gives `mockup.html`, `external` gives `brief.md` from `templates/design-brief.md`, written for the tool `Design tool` names — or for no tool in particular when that setting is `—`, which the note says. Never both, and never one for a derived screen. It reaches final fidelity: every state, light and dark, desktop and mobile, with the product's real text.
-- **Served and looked at** — serve the folder over local HTTP with `python3 -m http.server --bind 127.0.0.1 <free port>` and open it with the browser tool the session has, never through `file://`; go through light and dark, desktop and mobile width, and each state. Fix what shows up broken, look again, then stop the server. Nothing is measured here: contrast was measured by `/po-design-system`.
+- **Served and looked at** — serve the folder over local HTTP with `python3 -m http.server --bind 127.0.0.1 <free port>` and open it with the browser tool the session has, never through `file://`; go through light and dark, desktop and mobile width, and each state. Fix what shows up broken, look again, then stop the server. Nothing is measured here: `/po-design-system` measured contrast.
 - **Seen and not seen** — the note records what you looked at and what could not be seen, with the reason: no browser tool in the session, a state the page cannot reach. A brief is not rendered, and the note says so.
 
 ## Drawing with the project's skill

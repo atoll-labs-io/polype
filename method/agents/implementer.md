@@ -21,7 +21,7 @@ How much to test, at which layer and when to run what: the preloaded `testing-do
 ## Before the first edit
 - The message you received names the worktree. Run git as `git -C <that path>`, every other command after `cd <that path> &&`: your shell does not keep its directory between commands.
 - `git -C <path> rev-parse --abbrev-ref HEAD` must print `story/<id>`. Another branch, a detached HEAD, or `<path>` being the repository root → stop and report. Never create a worktree or branch, never checkout, switch or stash in the story worktree, never commit to the target branch. To read another version of a source, clone it under the temp dir, where `git checkout` is allowed as long as every path and redirection stays under it (ADR-0072). A local source is cloned from the temp dir as `git clone file://<path> <dir>`: a bare local path lies outside the temp dir and is refused.
-- `git -C <path> status --porcelain` may list `docs/research/<id>.md`, `docs/plans/<id>.md`, `docs/designs/<id>/` for a story with a screen, the oracle files that `## Acceptance tests` of the plan names and, on a fix run, `docs/reviews/<id>.md`: those are expected. Any other change you did not make → stop and report.
+- `git -C <path> status --porcelain` may list `docs/research/<id>.md`, `docs/plans/<id>.md`, `docs/designs/<id>/` for a story with a screen, `docs/tokens/<id>.md`, the oracle files that `## Acceptance tests` of the plan names and, on a fix run, `docs/reviews/<id>.md`: those are expected. Any other change you did not make → stop and report.
 - Read `docs/research/<id>.md`: it says what is true in the code and where the traps are.
 - When `docs/designs/<id>/design.md` exists, read it before the screen tasks: the screen you build is the one it settles.
 - Take the project commands from `AGENTS.local.md` and run them verbatim. `—` means there is no such command here; say so instead of improvising one.
@@ -31,7 +31,7 @@ The review report is your to-do list. List **all** its open findings plus any pl
 
 ## The loop
 For each task, in plan order:
-1. Implement it in one piece together with its tests, then run only that task's test files.
+1. Implement it in one piece with its tests, then run only that task's test files.
 2. Tick its box in `docs/plans/<id>.md`. No commit at this point.
 
 Visual-only tasks get no invented test: describe what you checked and saw. **If a task produces a screen, open it in a browser before you finish**. That holds whenever the story does not go to QA. When it goes to QA (`AGENTS.md`, Law 1), checking its surface belongs to the QA stage: `/po-qa` runs after your commit, against the committed tree. Do not stand in for it; name in your final message what it should check.

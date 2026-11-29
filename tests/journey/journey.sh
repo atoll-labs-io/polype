@@ -264,6 +264,13 @@ journey_record_blocked() {
   jq -e '.path' <<< "$reply" >/dev/null 2>&1 || journey_refused "$id" "po record review --composed" "$reply"
 }
 
+# The lead's record of a stage's subagent tokens (po-drive.md `### Dispatching`), a flat 1000.
+journey_record_tokens() {
+  local reply
+  reply="$(cd "$(journey_lane "$1")" && "$PO" record tokens "$1" "$2" 1000)" || journey_refused "$1" "po record tokens $2" "$reply"
+  jq -e '.path' <<< "$reply" >/dev/null 2>&1 || journey_refused "$1" "po record tokens $2" "$reply"
+}
+
 # --- the loop -------------------------------------------------------------------
 
 journey_lane() { printf '%s/.worktrees/%s\n' "$R" "$1"; }
@@ -430,12 +437,14 @@ journey_apply() {
       journey_open_lane "$id"
       mkdir -p "$lane/docs/research" "$lane/docs/plans"
       if [ -n "$research" ]; then journey_fill "$id" "$research" "$lane/docs/research/$id.md"; fi
-      if [ -n "$plan" ]; then journey_fill "$id" "$plan" "$lane/docs/plans/$id.md"; fi ;;
+      if [ -n "$plan" ]; then journey_fill "$id" "$plan" "$lane/docs/plans/$id.md"; fi
+      journey_record_tokens "$id" plan ;;
     design)
       local design
       design="$(journey_answer_file "$id" design design.md)" || exit 1
       mkdir -p "$lane/docs/designs/$id"
-      journey_fill "$id" "$design" "$lane/docs/designs/$id/design.md" ;;
+      journey_fill "$id" "$design" "$lane/docs/designs/$id/design.md"
+      journey_record_tokens "$id" design ;;
     validate-plan)
       local answer
       answer="$(journey_answer_file "$id" validate-plan validate-plan)" || exit 1
@@ -458,6 +467,7 @@ journey_apply() {
       journey_po_run "$id"
       git -C "$lane" add -A && git -C "$lane" commit -qm "$id: $(journey_title "$id")" >>"$J/po.err" 2>&1 \
         || journey_stop "$id: the pre-commit refused the code commit"
+      journey_record_tokens "$id" execute
       ;;
     fix)
       local patch record tree
@@ -471,6 +481,7 @@ journey_apply() {
       journey_po_run "$id"
       git -C "$lane" add -A && git -C "$lane" commit -qm "$id: address review findings" >>"$J/po.err" 2>&1 \
         || journey_stop "$id: the pre-commit refused the fix commit"
+      journey_record_tokens "$id" execute
       ;;
     qa)
       local qa capture tree reply
@@ -484,8 +495,9 @@ journey_apply() {
       fi
       git -C "$lane" add -- "docs/qa/$id/" && git -C "$lane" commit -qm "$id: QA evidence" -- "docs/qa/$id/" >>"$J/po.err" 2>&1 \
         || journey_stop "$id: the pre-commit refused the QA evidence commit"
+      journey_record_tokens "$id" qa
       ;;
-    review) journey_review "$id" ;;
+    review) journey_review "$id" && journey_record_tokens "$id" review ;;
     ship) journey_ship "$id" "$reason" ;;
     *) journey_stop "no written answer for $action of $id" ;;
   esac

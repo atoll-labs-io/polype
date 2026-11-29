@@ -1,6 +1,11 @@
 //! The trust signals a review, a plan and a verification record carry, read from their text. What
 //! a file does not say plainly is `None`, never a default.
 
+use std::collections::BTreeMap;
+
+use super::Tokens;
+use crate::record::tokens::STAGES;
+
 #[derive(Default)]
 pub struct Review {
     pub method_version: Option<String>,
@@ -137,4 +142,24 @@ fn time_cell(cell: &str) -> Option<(i64, Option<i64>)> {
         None => (cell, None),
     };
     Some((crate::clock::epoch_seconds(time)?, length))
+}
+
+/// The rows `po record tokens` appended, summed per stage. A row whose stage or count is not one
+/// it writes is skipped; no row kept, or a sum past `u64`, is `None`.
+pub fn tokens(file: Option<&str>) -> Option<Tokens> {
+    let mut stages: BTreeMap<String, u64> = BTreeMap::new();
+    for line in file?.lines() {
+        let trimmed = line.trim();
+        let Some(inner) = trimmed.strip_prefix('|') else { continue };
+        let inner = inner.strip_suffix('|').unwrap_or(inner);
+        let cells: Vec<&str> = inner.split('|').map(str::trim).collect();
+        let [stage, count, ..] = cells[..] else { continue };
+        if !STAGES.contains(&stage) || count.is_empty() || !count.bytes().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        let sum = stages.entry(stage.to_string()).or_insert(0);
+        *sum = sum.checked_add(count.parse().ok()?)?;
+    }
+    let total = stages.values().try_fold(0u64, |total, &sum| total.checked_add(sum))?;
+    (!stages.is_empty()).then_some(Tokens { total, stages })
 }
