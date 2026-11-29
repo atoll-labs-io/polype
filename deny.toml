@@ -1,0 +1,24 @@
+[advisories]
+# The default is "warn": a yanked crate must turn the check red.
+yanked = "deny"
+# chrono is unmaintained (RUSTSEC-2026-0543), not a known vulnerability. po moves
+# to jiff or time in a follow-up story; owner decision d-0068, 2026-11-29.
+ignore = ["RUSTSEC-2026-0543"]
+
+[licenses]
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+
+[licenses.private]
+# po is publish = false and declares no license.
+ignore = true
+
+[bans]
+# Two versions of syn today.
+multiple-versions = "warn"
+
+[sources]
+# Both default to "warn", which would leave a foreign source green.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
