@@ -40,6 +40,7 @@ Model design:      auto
 Model execute:     auto
 Model qa:          auto
 Model review:      auto
+Session model:     —
 Project CLAUDE file: absorbed
 Forge checks:      —
 Decision inbox:    .polype/inbox/
@@ -59,7 +60,7 @@ Private folder:     ~/.local/state/polype/private/
 | E2E scope | how much end-to-end runs; `nominal` means one happy path |
 | E2E browsers | browsers used before ship, e.g. `chromium`; `—` leaves the default. Ship uses them all |
 | Build stage | where the production build runs: `ship-if-route` (only when routing or a manifest changed) · `ship` · `ci` · `—` |
-| Platform | what the project builds, one or more of `web` · `mobile` · `cli` · `api` · `lib` · `xr` · `robot`, separated by commas; it decides which boilerplate profiles `/po-setup` offers and which `Surface` a story may declare (ADR-0054, ADR-0055) |
+| Platform | what the project builds, one or more of `web` · `mobile` · `cli` · `api` · `lib` · `xr` · `robot`, separated by commas (ADR-0054, ADR-0055) |
 | QA stage | `screens` — /po-qa walks the screens a story touches before its review · `surfaces` — /po-qa checks every story whose `Surface` is not `—`, with the driver of that surface (ADR-0054) · `—` — no QA stage |
 | Issue tracker | where ideas, features and defects to handle are filed, and the findings a shipped review leaves open: `github` · `taskwarrior` · `—`; `—` sends them to the person |
 | Worktree root | folder of story worktrees, ending with `/`, ignored by git |
@@ -77,9 +78,10 @@ Private folder:     ~/.local/state/polype/private/
 | Model light | the implementer's model at `auto` up to `Light up to`, valued like `Model strong` |
 | Light up to | highest story complexity whose implementer runs on `Model light`; `—` means never |
 | Model plan · Model design · Model execute · Model qa · Model review | that stage's subagent model: `auto` — the rows above · a value like `Model strong`'s, whatever the complexity; a missing line reads `auto` (ADR-0148) |
-| Project CLAUDE file | `absorbed` (ADR-0086) · `kept` (ADR-0089), as `## Installed files` of `AGENTS.md` says; with the line missing nothing is touched, and the installer, `check` and `po-session` name the setting |
+| Session model | the session's model, written as `"model"` into `.claude/settings.local.json`, out of git: a name Claude Code accepts · `—` writes nothing; a missing line reads `—` (ADR-0149) |
+| Project CLAUDE file | `absorbed` (ADR-0086) · `kept` (ADR-0089), as `## Installed files` of `AGENTS.md` says |
 | Forge checks | `required` — `/po-ship` merges only once the forge's checks pass on the landing commit · `—` — no such wait; a missing line reads `—` and is named |
-| Decision inbox | folder of the decision files waiting for the person, from the repository root or absolute; kept out of git (ADR-0107) |
+| Decision inbox | folder of decisions waiting for the person, from the repository root or absolute; kept out of git (ADR-0107) |
 | Private folder | where `po` keeps the text of security findings, off the repository: absolute or `~/…`; `—` refuses them (ADR-0123) |
 
 ## Commands
