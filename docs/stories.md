@@ -3700,11 +3700,11 @@ Le porteur veut qu'un projet construit avec Polype consomme le moins de tokens p
 - **Complexité** : 3
 - **Dépend de** : s227-tokens-are-measured
 - **Surface** : command
-- **Owns** : `po/`, `bin/polype`, `method/commands/po-review.md`, `method/commands/po-drive.md`, `method/agents/reviewer.md`, `method/hooks/po-bounds.sh`, `docs/interface-agent.md`, `docs/decisions/`, `tests/journey/`, `tests/review-reaches-the-record-unretyped.oracle.test.sh`, `tests/review-reaches-the-record-unretyped.test.sh`
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-review.md`, `method/commands/po-drive.md`, `method/agents/reviewer.md`, `method/hooks/po-bounds.sh`, `docs/interface-agent.md`, `docs/decisions/`, `tests/journey/`, `tests/bounds.test.sh`, `tests/review-reaches-the-record-unretyped.oracle.test.sh`, `tests/review-reaches-the-record-unretyped.test.sh`
 
 **Critères d'acceptation**
 - [ ] `answer_recorded_without_lead` — la réponse d'un reviewer est consignée dans `docs/reviews/<id>.md` par `po record review`, contrôle de forme compris, sans que son texte passe par le lead.
-- [ ] `judge_still_cannot_write_code` — le reviewer ne peut toujours écrire aucun fichier de code ni la review à la main : seul `po record` écrit le relevé (Loi 2, `po-bounds`).
+- [ ] `judge_cannot_write_by_hand` — `po-bounds` borne l'écriture du reviewer : il ne peut écrire à la main ni la review, ni le relevé, ni le plan, ni un fichier d'oracle, ni lancer un autre `po record` que `review` de sa propre story, et une modification de code qu'il laisse derrière lui (après une preuve de morsure) fait refuser `po record review`. Aujourd'hui seule la prose de `reviewer.md` l'interdit (décision du porteur du 2026-11-30, d-0071).
 - [ ] `version_raised` — la version de `po` monte (ADR-0122).
 
 **Notes pour l'agent** : aujourd'hui le reviewer rend sa réponse au lead, qui la passe telle quelle à `po record review` par un heredoc (`method/commands/po-review.md`, `## Recording`). Les juges n'ont pas `Write` (convention de `AGENTS.local.md`) ; le reviewer a `Bash`, borné par `po-bounds`. Comment la réponse rejoint `po record` (le reviewer lance lui-même `po record`, ou un fichier que `po record` lit) est un choix technique : s'il touche une borne de sécurité, le plan porte `Technical choice: waiting for a human`. Mesure l'effet avec s227.
