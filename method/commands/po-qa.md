@@ -10,7 +10,7 @@ allowed-tools:
 ---
 # /po-qa
 
-Reads settings: `Worktree root`, `Dev`, `Model strong`
+Reads settings: `Worktree root`, `Dev`, `Model strong`, `Model qa`
 
 Story: $ARGUMENTS
 
@@ -22,11 +22,11 @@ Bash serves exactly three uses, `po next` by hand, the records and the evidence 
 ## Delegation
 Reason `QA evidence not committed` → no walk: go straight to `## The evidence commit`.
 
-Call the Agent tool with `subagent_type: qa`, `model:` set to `Model strong` whatever the story's complexity, description "QA <id>", and this prompt, filled in:
+Agent tool, `subagent_type: qa`, `model:` set to `Model qa`, or `Model strong` when that reads `auto` or is missing, description "QA <id>", prompt filled in:
 
 > Story <id>. Worktree: <absolute path>. How to work is settled by your agent file. Run git as `git -C <absolute path>`, every other command after `cd <absolute path> &&`. Settings and project commands are in AGENTS.local.md; run `Dev` exactly as written.
 
-`Model strong` at `—` passes no `model`. If the Agent tool rejects the model name, stop and report the setting and its value: no `docs/qa/<id>/report.md`, no evidence commit, and never a retry with another model or with none, because the setting is at fault, not the story.
+A model setting at `—` passes no `model`. The Agent tool rejecting the model name → stop, reporting the setting and its value: no `docs/qa/<id>/report.md`, no evidence commit, and never a retry with another model or none, because the setting is at fault, not the story.
 
 ## The evidence commit
 The review finds the walk only on the story branch, so the report and its captures are committed there, alone. A blocked walk is evidence too.
@@ -38,5 +38,5 @@ The review finds the walk only on the story branch, so the report and its captur
 The pathspec keeps every other staged or modified file out of this commit. Never pass `--no-verify`: the pre-commit hook's secret scan applies here too. A refused commit is reported with git's message, never worked around. No `QA status:` line → no report, no commit; relay the reason the subagent gave.
 
 ## Report
-This command never authors a report: it records the subagent's, word for word; a subagent stopping without one leaves none. Relay what the report says: what was walked, findings by severity and status, what was not seen, the tree, and the path where it was written.
+This command never authors a report: it records the subagent's, word for word; a subagent stopping without one leaves none. Relay what the report says: what was walked, findings by severity and status, what was not seen, the tree, and where it was written.
 End with the hash of the evidence commit, or the reason there is none.

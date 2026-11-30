@@ -6,7 +6,7 @@ date: 2026-10-08
 deciders: [lecrabe]
 tags: [adr, polype, flotte, coût]
 supersedes: []
-superseded-by: []
+superseded-by: [ADR-0148]
 ---
 
 # ADR-0032 — Décider sur le modèle fort, adapter seulement l'exécution

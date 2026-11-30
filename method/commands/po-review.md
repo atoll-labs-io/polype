@@ -12,7 +12,7 @@ allowed-tools:
 ---
 # /po-review
 
-Reads settings: `Target branch`, `Worktree root`, `Model strong`
+Reads settings: `Target branch`, `Worktree root`, `Model strong`, `Model review`
 
 Story: $ARGUMENTS
 
@@ -23,11 +23,11 @@ Story: $ARGUMENTS
 Read the previous `docs/reviews/<id>.md` if there is one: its `Fix loop:` value plus one is this review's loop number (0 when there is none). When that previous review carries `Review status: blocked` and a `Next action:` naming `/po-qa` or the `<id>: QA evidence` commit, this review keeps the same `Fix loop:` value instead, because a QA return is not a fix run (ADR-0034, ADR-0041).
 
 ## Delegation
-Agent tool, `subagent_type: reviewer`, `model:` set to `Model strong` whatever the story's complexity, description "Review <id>", prompt filled in:
+Agent tool, `subagent_type: reviewer`, `model:` set to `Model review`, or `Model strong` when that reads `auto` or is missing, description "Review <id>", prompt filled in:
 
 > Story <id>. Worktree: <absolute path>. How to review is settled by your agent file and the review-antihallu skill; below are the details of this story. The scope is `git diff <Target branch>...story/<id>`, no wider. Answer with `Fix loop: <n>`, record your answer yourself as your agent file says, and hand back `po`'s reply. Report every finding now — none kept for later. Settings and project commands come from AGENTS.local.md, used verbatim; when a command is `—`, your report says the project has none and you do not substitute your own. Run git as `git -C <absolute path>`, every other command after `cd <absolute path> &&`.
 
-`Model strong` at `—` passes no `model` at all. If the Agent tool rejects the model name, stop and report the setting and its value: write no `docs/reviews/<id>.md` and never retry with another model or with none.
+A model setting at `—` passes no `model` at all. If the Agent tool rejects the model name, stop and report the setting and its value: write no `docs/reviews/<id>.md` and never retry with another model or with none.
 
 ## Recording
 The reviewer records its own answer through `po record review <id>` (ADR-0146); this context never reads nor retypes it. Before dispatch, count the `^Recorded:` lines of `docs/reviews/<id>.md` with Grep, 0 when it is absent. After the handback, a handback whose `error` is `no-private-folder-setting` or `private-folder-unusable` stops for the person; otherwise a count that did not grow means the reviewer failed: the blocked report of the last paragraph. `po` writes the header, the `Method version:` stamp and the `Oracle:` line of `po-gate oracle-intact <id>`, and moves `[security]` findings to a sensitive inbox decision, the review keeping their count and its id.
