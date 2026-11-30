@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The replayed journey: walks throwaway stories from po next's `plan` to `<id>: <title>` on Target
 # branch with no model, applying one written answer per action through the real gates, po-run,
-# po record, po inbox and the five `po ship` sub-steps. Sourced after tests/lib.sh; it only defines
-# functions.
+# po record, po inbox and `po ship <id>`, which chains the ship's sub-steps. Sourced after
+# tests/lib.sh; it only defines functions.
 #
 # Every step is checked by hand rather than through `set -e`: the tests call journey_run inside
 # `if` and `||`, where bash ignores `set -e` all the way down.
@@ -315,11 +315,6 @@ journey_answer_find() {
 
 journey_answer_file() { journey_answer_find "$1" "$2" "$3" || journey_stop "no written answer for $2 of $1"; }
 
-journey_po() {
-  local id="$1" dir="$2" verb="$3"; shift 3
-  (cd "$dir" && "$PO" ship "$verb" "$@" 2>>"$J/po.err")
-}
-
 # The Fix loop of the next review, as /po-review computes it.
 journey_fix_loop() {
   local file loop status next
@@ -348,48 +343,27 @@ journey_open_lane() {
 }
 
 journey_ship() {
-  local id="$1" reason="$2" lane reply mode effective sha state url dir body
+  local id="$1" lane dir mode body reply state url
+  local -a options=()
   lane="$(journey_lane "$id")"
-  if [ "$reason" != landed ]; then
-    reply="$(journey_po "$id" "$lane" forge)"
-    effective="$(jq -r '.effective // empty' <<< "$reply" 2>/dev/null)"
-    mode="$(sed -n 's/^Merge mode:[[:space:]]*\([a-z]*\).*/\1/p' "$R/AGENTS.local.md" | head -n 1)"
-    case "$effective/$mode" in
-      automatic/*|human/pr) ;;
-      *) journey_refused "$id" "po ship forge" "$reply" ;;
-    esac
-    if [ "$mode" = local ]; then
-      reply="$(journey_po "$id" "$lane" land "$id" --land)"
-      jq -e '.landed == true' <<< "$reply" >/dev/null 2>&1 || journey_refused "$id" "po ship land --land" "$reply"
-    else
-      reply="$(journey_po "$id" "$lane" land "$id")"
-      sha="$(jq -re '.sha' <<< "$reply" 2>/dev/null)" || journey_refused "$id" "po ship land" "$reply"
-      # po-ship.md Step 1: a landing already on Target branch goes straight to the cleanup.
-      if ! jq -e '.already_landed == true' <<< "$reply" >/dev/null 2>&1; then
-        body="$(journey_answer_file "$id" ship pr-body.md)" || exit 1
-        dir="$(mktemp -d "$J/tmp/body.XXXXXX")" || journey_stop "$id: mktemp failed"
-        journey_fill "$id" "$body" "$dir/body.md"
-        reply="$(journey_po "$id" "$lane" push "$id" --sha "$sha" --body-file "$dir/body.md")"
-        rm -rf "$dir"
-        state="$(jq -r '.state // empty' <<< "$reply" 2>/dev/null)"
-        case "$state" in
-          merged) ;;
-          waiting-for-human)
-            url="$(jq -re '.pull_request.url' <<< "$reply" 2>/dev/null)" || journey_refused "$id" "po ship push" "$reply"
-            printf 'pr-waiting\t%s\t%s\n' "$id" "$url" >> "$JOURNEY_LOG"
-            return 0 ;;
-          *) journey_refused "$id" "po ship push" "$reply" ;;
-        esac
-      fi
-    fi
+  dir="$R"
+  [ ! -d "$lane" ] || dir="$lane"
+  mode="$(sed -n 's/^Merge mode:[[:space:]]*\([a-z]*\).*/\1/p' "$R/AGENTS.local.md" | head -n 1)"
+  if [ "$mode" = pr ] && body="$(journey_answer_find "$id" ship pr-body.md)"; then
+    journey_fill "$id" "$body" "$J/tmp/$id.body.md"
+    options=(--body-file "$J/tmp/$id.body.md")
   fi
-  reply="$(journey_po "$id" "$lane" file "$id")"
-  jq -e '.findings' <<< "$reply" >/dev/null 2>&1 || journey_refused "$id" "po ship file" "$reply"
-  reply="$(journey_po "$id" "$lane" file "$id" --file)"
-  jq -e '.state == "filed" or .state == "no-tracker"' <<< "$reply" >/dev/null 2>&1 \
-    || journey_refused "$id" "po ship file --file" "$reply"
-  reply="$(journey_po "$id" "$R" clean "$id")"
-  jq -e '.state == "cleaned"' <<< "$reply" >/dev/null 2>&1 || journey_refused "$id" "po ship clean" "$reply"
+  reply="$( (cd "$dir" && "$PO" ship "$id" "${options[@]}" 2>>"$J/po.err") )"
+  state="$(jq -r '.state // empty' <<< "$reply" 2>/dev/null)"
+  case "$state/$(jq -r '.stop.step // empty' <<< "$reply" 2>/dev/null)" in
+    shipped/*) return 0 ;;
+    waiting-for-human/push)
+      url="$(jq -re '[.steps[] | select(.step == "push")] | last | .reply.pull_request.url' <<< "$reply" 2>/dev/null)" \
+        || journey_refused "$id" "po ship $id" "$reply"
+      printf 'pr-waiting\t%s\t%s\n' "$id" "$url" >> "$JOURNEY_LOG"
+      return 0 ;;
+    *) journey_refused "$id" "po ship $id" "$reply" ;;
+  esac
 }
 
 journey_review() {
