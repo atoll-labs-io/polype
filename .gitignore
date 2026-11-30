@@ -6,3 +6,4 @@ node_modules/
 .worktrees/
 po/target/
 .polype/inbox/
+.claude/settings.local.json

@@ -100,11 +100,11 @@ Severity decides what a review blocks. **Critical** stops the ship. **Major** is
 | Quick fix (user-announced) | repository root | `Target branch` only; any other branch there → stop and ask |
 | Story | `<Worktree root><id>/` | `story/<id>`, nothing else |
 
-`/po-research` creates the worktree from the freshest `Target branch` (after a fetch when a remote exists), copies the ignored `.env*` files into it, and runs `Install`. It does not run the tests: the health of `Target branch` is not the story's concern. Every later stage confirms the path and the branch before doing anything; any mismatch ends the stage — no `git switch`, `checkout` or `stash` to make things fit, no alternative path.
+`/po-research` creates the worktree from the freshest `Target branch` (after a fetch when a remote exists), copies the ignored `.env*` files into it, and runs `Install`. It does not run the tests: the health of `Target branch` is not the story's concern. Every later stage first confirms the path and the branch; any mismatch ends the stage — no `git switch`, `checkout` or `stash` to make things fit, no alternative path.
 
 A worktree has one occupant at a time. Inside it, git runs as `git -C <absolute worktree path>`, never after a `cd`, and everything else starts with `cd <absolute worktree path> &&`, since a subagent's shell forgets its directory.
 
-While a story is running, its worktree legitimately holds uncommitted work under `docs/`: the research, the design of a story with a screen (`docs/designs/<id>/`), the plan, the QA evidence (`docs/qa/<id>/`) between the walk and `/po-qa`'s commit and, during a fix run, the review; and, outside `docs/`, the oracle files that `## Acceptance tests` of the plan names, until the implementer commits them with the story. Anything else uncommitted that the current agent did not create is a reason to stop.
+While a story is running, its worktree legitimately holds uncommitted work under `docs/`: the research, the design of a story with a screen (`docs/designs/<id>/`), the plan, `docs/tokens/<id>.md`, the QA evidence (`docs/qa/<id>/`) between the walk and `/po-qa`'s commit and, during a fix run, the review; and, outside `docs/`, the oracle files that `## Acceptance tests` of the plan names, until the implementer commits them with the story. Anything else uncommitted that the current agent did not create is a reason to stop.
 
 ## Law 5 — Quick fixes stay small
 
@@ -198,6 +198,12 @@ Tracker:           none
 Model strong:      opus
 Model light:       sonnet
 Light up to:       2
+Model plan:        auto
+Model design:      auto
+Model execute:     auto
+Model qa:          auto
+Model review:      auto
+Session model:     claude-fable-5-2
 Project CLAUDE file: absorbed
 Forge checks:      required
 Decision inbox:    .polype/inbox/

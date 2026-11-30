@@ -35,6 +35,12 @@ Tracker:           none
 Model strong:      opus
 Model light:       sonnet
 Light up to:       2
+Model plan:        auto
+Model design:      auto
+Model execute:     auto
+Model qa:          auto
+Model review:      auto
+Session model:     —
 Project CLAUDE file: absorbed
 Forge checks:      —
 Decision inbox:    .polype/inbox/
@@ -46,7 +52,7 @@ Private folder:     ~/.local/state/polype/private/
 | Merge mode | `pr` — a pull request to the target branch, landed as one commit · `local` — only for a repository without a remote: the commit lands on this machine and nothing is pushed |
 | Target branch | where finished stories land |
 | Plan validation | `human` — you approve each plan · `autonomous` — the planner approves its own and says so (ADR-0077) |
-| Ship confirmation | `human` — you approve each merge · `automatic` — the review gate is enough. A final `(forge)` follows the repository, kept in line by `/po-ship`; `(chosen)`, the person's choice on a solo repository, is never rewritten; no suffix reads `(forge)`. A collaborative repository gives `human (forge)` whatever the line says |
+| Ship confirmation | `human` — you approve each merge · `automatic` — the review gate is enough; a final `(forge)` or `(chosen)` gives its origin, read as `AGENTS.md` says |
 | Test budget | maximum tests per story before the plan must justify more |
 | Verification mode | `record` — a review reuses a current verification record · `rerun` — a review repeats the checks |
 | Full suite | where the complete unit suite runs: `execute-end` · `ship` · `both` |
@@ -54,7 +60,7 @@ Private folder:     ~/.local/state/polype/private/
 | E2E scope | how much end-to-end runs; `nominal` means one happy path |
 | E2E browsers | browsers used before ship, e.g. `chromium`; `—` leaves the default. Ship uses them all |
 | Build stage | where the production build runs: `ship-if-route` (only when routing or a manifest changed) · `ship` · `ci` · `—` |
-| Platform | what the project builds, one or more of `web` · `mobile` · `cli` · `api` · `lib` · `xr` · `robot`, separated by commas; it decides which boilerplate profiles `/po-setup` offers and which `Surface` a story may declare (ADR-0054, ADR-0055) |
+| Platform | what the project builds, one or more of `web` · `mobile` · `cli` · `api` · `lib` · `xr` · `robot`, separated by commas (ADR-0054, ADR-0055) |
 | QA stage | `screens` — /po-qa walks the screens a story touches before its review · `surfaces` — /po-qa checks every story whose `Surface` is not `—`, with the driver of that surface (ADR-0054) · `—` — no QA stage |
 | Issue tracker | where ideas, features and defects to handle are filed, and the findings a shipped review leaves open: `github` · `taskwarrior` · `—`; `—` sends them to the person |
 | Worktree root | folder of story worktrees, ending with `/`, ignored by git |
@@ -68,12 +74,14 @@ Private folder:     ~/.local/state/polype/private/
 | Parallel | story lanes the fleet driver runs at once |
 | Max attempts | fix runs a story gets before a human decides |
 | Tracker | where the fleet publishes story state: `none` · `github` with a remote |
-| Model strong | the model every deciding subagent (planner, designer, reviewer, qa, stories-reviewer) runs on: a name the Agent tool accepts, or `—` for the session's model |
-| Model light | the model the implementer runs on for a story whose complexity is at most `Light up to`: a name the Agent tool accepts, or `—` for the session's model |
+| Model strong | the model of the stories-reviewer, of every stage at `auto` but execute, and of the implementer above `Light up to`: a name the Agent tool accepts, or `—` for the session's model |
+| Model light | the implementer's model at `auto` up to `Light up to`, valued like `Model strong` |
 | Light up to | highest story complexity whose implementer runs on `Model light`; `—` means never |
-| Project CLAUDE file | `absorbed` — the installer moves a root `CLAUDE.md` or `CLAUDE.local.md` into `AGENTS.local.md` and the pre-commit refuses one at any depth (ADR-0086) · `kept` — both stay, the root `CLAUDE.md` starts with `@AGENTS.md` and the pre-commit lets them through (ADR-0089); with the line missing nothing is touched, and the installer, `check` and `po-session` name the setting |
+| Model plan · Model design · Model execute · Model qa · Model review | that stage's subagent model: `auto` — the rows above · a value like `Model strong`'s, whatever the complexity; a missing line reads `auto` (ADR-0148) |
+| Session model | the session's model, written as `"model"` into `.claude/settings.local.json`, out of git: a name Claude Code accepts · `—` writes nothing; a missing line reads `—` (ADR-0149) |
+| Project CLAUDE file | `absorbed` (ADR-0086) · `kept` (ADR-0089), as `## Installed files` of `AGENTS.md` says |
 | Forge checks | `required` — `/po-ship` merges only once the forge's checks pass on the landing commit · `—` — no such wait; a missing line reads `—` and is named |
-| Decision inbox | folder of the decision files waiting for the person, from the repository root or absolute; kept out of git (ADR-0107) |
+| Decision inbox | folder of decisions waiting for the person, from the repository root or absolute; kept out of git (ADR-0107) |
 | Private folder | where `po` keeps the text of security findings, off the repository: absolute or `~/…`; `—` refuses them (ADR-0123) |
 
 ## Commands
