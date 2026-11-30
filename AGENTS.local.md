@@ -33,6 +33,11 @@ Tracker:           none
 Model strong:      opus
 Model light:       sonnet
 Light up to:       2
+Model plan:        auto
+Model design:      auto
+Model execute:     auto
+Model qa:          auto
+Model review:      auto
 Project CLAUDE file: absorbed
 Forge checks:      required
 Decision inbox:    .polype/inbox/
