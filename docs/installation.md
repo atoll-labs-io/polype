@@ -154,8 +154,9 @@ plus :
 | `method/templates/` | `.polype/templates/` |
 | `method/hooks/` | `.polype/hooks/` (rendus exécutables) |
 
-plus `AGENTS.md`, les trois lignes de `.gitignore` décrites plus bas et le hook `SessionStart`
-fusionné dans `.claude/settings.json` : fusionné, jamais posé, ce fichier reste hors du manifeste.
+plus `AGENTS.md`, les trois lignes de `.gitignore` décrites plus bas (quatre avec un `Session model`),
+le hook `SessionStart` fusionné dans `.claude/settings.json` : fusionné, jamais posé, ce fichier
+reste hors du manifeste ; et le modèle de `Session model` dans `.claude/settings.local.json`.
 Aucune copie des commandes, des subagents ni des skills : ils sont déjà globaux. Si
 `~/.claude/polype/version` manque, `init` le dit sur `stderr` et pose quand même le volet projet.
 
@@ -328,10 +329,19 @@ En plus des copies, `init` comme `install <projet>` :
   `.claude/settings.json` du projet, créé s'il manque : les autres clés et les autres hooks restent
   tels quels, et une pose répétée ne le duplique pas. Le fichier n'entre pas dans le manifeste. Sans
   `jq`, la pose continue, saute ce seul hook et le dit sur `stderr` ; un `settings.json` qui n'est
-  pas un objet JSON valide n'est pas touché.
+  pas un objet JSON valide n'est pas touché ;
+- écrit le réglage `Session model` d'`AGENTS.local.md` comme clé `"model"` du
+  `.claude/settings.local.json` du projet, créé s'il manque, fusionné avec `jq` comme le hook :
+  les autres clés restent. `Session model: —`, ou une ligne absente (que l'installeur nomme comme
+  tout réglage manquant), n'écrit rien. Il ajoute d'abord `.claude/settings.local.json` au
+  `.gitignore`, une seule fois, et le dit sur `stderr` : le modèle reste propre à la machine, et
+  une ligne du projet ne dépend pas des exclusions globales de chacun. Il dit aussi sur `stderr` le
+  modèle écrit et le fichier ; une valeur différente déjà présente est remplacée, et les deux valeurs
+  sont nommées — `Session model: —` garde un modèle choisi à la main. Une pose qui retrouve la même
+  valeur ne dit rien (ADR-0149).
 
 Ces fichiers, `.claude/settings.json` compris, se commitent sur la branche cible pour que les
-worktrees de story en héritent.
+worktrees de story en héritent ; `.claude/settings.local.json`, jamais.
 
 ### Les collisions
 
@@ -604,8 +614,9 @@ d'autre n'y reste, le fichier est supprimé, puis `.claude/` s'il est vide — y
 fichier ne contenait que `{}` avant la pose : `remove` ne sait pas distinguer ce cas d'un fichier
 vidé par lui.
 
-Restent intacts : `AGENTS.local.md`, `docs/`, le `.gitignore` (les trois lignes ajoutées y restent —
-un worktree encore en place ne doit pas se retrouver suivi), les décisions de la boîte
-(`Decision inbox`), et tout fichier que le projet a ajouté
+Restent intacts : `AGENTS.local.md`, `docs/`, le `.gitignore` (les lignes ajoutées y restent —
+un worktree encore en place ne doit pas se retrouver suivi, ni un `.claude/settings.local.json`),
+les décisions de la boîte (`Decision inbox`), le `.claude/settings.local.json` et son modèle, et
+tout fichier que le projet a ajouté
 sous `.claude/`, y compris ses propres commandes, ainsi que chaque copie modifiée à la main, nommée
 `modified, kept:` sur `stderr` (ADR-0092).
