@@ -11,7 +11,7 @@ allowed-tools:
 ---
 # /po-drive
 
-Reads settings: `Target branch`, `Worktree root`, `Install`, `Plan validation`, `Max attempts`, `Merge mode`, `Ship confirmation`, `ADR directory`, `Tracker`, `Model strong`, `Model light`, `Light up to`, `Issue tracker`
+Reads settings: `Target branch`, `Worktree root`, `Install`, `Plan validation`, `Max attempts`, `Merge mode`, `Ship confirmation`, `ADR directory`, `Tracker`, `Model strong`, `Model light`, `Light up to`, `Issue tracker`, `Model plan`, `Model design`
 
 Argument: $ARGUMENTS — `status` reports the fleet and changes nothing; empty runs a wave; anything else names one story.
 
@@ -21,7 +21,7 @@ You drive the fleet: `po next` says what each lane does next, and you do it. You
 - No `AGENTS.local.md` → stop and point to `/po-setup`.
 - No Agent tool available → stop: without subagents there is no lane.
 - `docs/stories.md` missing → stop and point to `/po-stories`; never invent a story to fill a lane.
-- One of the settings above missing → stop and name it, never guessing.
+- One of the settings above missing, a `Model <stage>` line apart → stop and name it, never guessing.
 - `po` missing, or `po next` exiting 2 → stop, name `polype install`, and route nothing yourself.
 - An argument other than `status` is matched against `docs/stories.md` as `AGENTS.md` (`## Ids and branches`) says; zero or several matches → list them and stop.
 - `Tracker: github` → say that publishing to GitHub is not handled yet, and carry on.
@@ -47,7 +47,7 @@ One rule stays yours, since `po` cannot see it: a failed ship sends its story ba
 
 ## A wave
 
-You never leave the directory you were started in: no `cd`, at any stage of a wave. Each lane's worktree is resolved once, as the absolute path `<repository root>/<Worktree root><id>`; every git command you run against a lane is `git -C <absolute path>`, and every subagent prompt carries that same absolute path.
+You never leave the directory you were started in: no `cd`, at any stage. Each lane's worktree is resolved once, as the absolute path `<repository root>/<Worktree root><id>`; every git command you run against a lane is `git -C <absolute path>`, and every subagent prompt carries that same absolute path.
 
 ### Opening the lanes
 Before any subagent starts, you open each lane, running its `po next` entry's `commands` one by one, exactly as given: never joined, looped or rewritten. `planner` may not run `git worktree add`, so a lane you did not open cannot exist.
@@ -57,10 +57,10 @@ A worktree `po` reports in an `orphan-worktree` warning is named in the report w
 ADR numbers are a shared resource no `Owns` line can divide, so you assign them before the wave leaves — read the highest `ADR-NNNN` on `Target branch`, then hand each lane of the wave its own number, the following ones in sequence, in the order of `docs/stories.md`. A lane that needs no ADR leaves its number unused and the gap stays a gap: a number is never handed to a second lane of the same wave.
 
 ### Dispatching
-The lanes of a wave must **overlap in time**: every subagent of a stage is started before any of them is waited on. No dispatch shape is imposed: a subagent starts in the background and hands the call back at once, so counting messages proves nothing. Each lane's **activity window**, which `## Report` states, shows the overlap. Never two calls for the same story at once. This holds stage by stage: every planner, then every designer, then every implementer, then every qa, then every reviewer — a stage is started whole. A lane whose subagent leaves only once the previous lane has answered overlaps nothing, and `Parallel` buys nothing there.
+The lanes of a wave must **overlap in time**: every subagent of a stage is started before any of them is waited on. No dispatch shape is imposed: a subagent starts in the background and hands the call back at once, so counting messages proves nothing. Each lane's **activity window**, which `## Report` states, shows the overlap. Never two calls for the same story at once. This holds stage by stage: every planner, then every designer, then every implementer, then every qa, then every reviewer — a stage is started whole. A lane started only once the previous one answered overlaps nothing.
 
-1. `subagent_type: planner`, `model:` set to `Model strong` — the story id, the absolute worktree path and the action's `track`, under its own contract. The plans that come back are approved as `## Validating a wave's plans` settles it, before any implementer starts.
-2. **The design stage**, for a story with a screen (`AGENTS.md`, Law 1): `subagent_type: designer`, `model:` set to `Model strong` — the story id and the absolute worktree path, under its own contract (`method/agents/designer.md`).
+1. `subagent_type: planner`, `model:` set to `Model plan` (`Model strong` at `auto` or missing) — the story id, the absolute worktree path and the action's `track`, under its own contract. The plans that come back are approved as `## Validating a wave's plans` settles it, before any implementer starts.
+2. **The design stage**, for a story with a screen (`AGENTS.md`, Law 1): `subagent_type: designer`, `model:` set to `Model design`, read like `Model plan` — the story id and the absolute worktree path, under its own contract (`method/agents/designer.md`).
 3. `subagent_type: implementer` — the prompt `/po-execute` fixes (`method/commands/po-execute.md`), its appended sentences and model included, word for word, for each lane whose `docs/plans/<id>.md` holds `validated: yes`. A plan without that line never reaches an implementer.
 4. **The QA stage**: `subagent_type: qa` — the model and the prompt `/po-qa` fixes (`method/commands/po-qa.md`), word for word, from its `## Delegation` through `## The evidence commit` (ADR-0102).
 5. `subagent_type: reviewer` — the model and the prompt `/po-review` fixes (`method/commands/po-review.md`), word for word, at the `Fix loop:` its `## Fix loop` computes.
@@ -69,7 +69,7 @@ Record the total tokens the harness reports for each subagent call before its la
 
 A lane that stops stays stopped and is reported. A lane that goes to a human goes to the person at once, in a message of its own naming the story, the reason and what the person must decide; it is not asked through AskUserQuestion, which would hold every other lane until the answer came. Meanwhile the other lanes carry on.
 
-If the Agent tool rejects a model name, that lane stops, named in the report with the setting and its value; it is never redispatched with another model or with none, and the refusal is never recorded as a review or a QA report.
+A model name the Agent tool rejects stops that lane, named in the report with the setting and its value; it is never redispatched with another model or none, and the refusal is never recorded as a review or a QA report.
 
 ## Validating a wave's plans
 The plans a wave produced are approved together, per `Plan validation`.
