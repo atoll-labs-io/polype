@@ -89,7 +89,7 @@ Under `human`, the whole wave goes into **one AskUserQuestion**, never one per s
 A plan left unapproved keeps `validated: no`. No implementer is dispatched for it, its lane waits for the next wave, where the plan is offered again; the gate refusing it is the same `po-gate plan-validated <id>` as everywhere else, never your memory of the answer. On `Stop`, the plans stay on disk and the next run resumes at the plan.
 
 ## The verdict, and the fix runs
-A reviewer's answer is recorded **verbatim** into `docs/reviews/<id>.md` in the lane's worktree, through `po record review <id>` as `## Recording` of `/po-review` says, its shape check, re-ask, stops and blocked report for a failed reviewer included. You transcribe it, you do not author it: no severity is yours to choose, no finding yours to soften or drop.
+The reviewer records its own answer into `docs/reviews/<id>.md` in the lane's worktree, through `po record review <id>`; you never read nor retype it. `## Recording` of `/po-review` says what you check, its stops and blocked report for a failed reviewer included: no severity is yours to choose, no finding yours to soften or drop.
 
 What a recorded verdict leads to, the next `po next` says.
 

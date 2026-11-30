@@ -23,7 +23,8 @@
 #                              Edit is refused.
 #   po-bounds.sh reviewer      two zones (ADR-0047, ADR-0051). A story worktree (as for the implementer,
 #                              its story holding an Owns line at the fork point): Write/Edit anywhere
-#                              but .git; git reading verbs of the qa allowlist only, plus git checkout
+#                              but .git, docs/ and the oracle files of its plan; po record only as
+#                              review <its id>; git reading verbs of the qa allowlist only, plus git checkout
 #                              -- <path> and git restore [-q|-W|--worktree] [--] <path>. The temp dir,
 #                              physical ${TMPDIR:-/tmp}, refused when it is / or missing: Write/Edit
 #                              anywhere under it, git any verb but push, in no repository or in one
@@ -287,14 +288,38 @@ check_write_qa() {
   deny "$RESOLVED is outside docs/qa/$STORY/, the only folder mode qa writes to"
 }
 
-# The reviewer is not bound to Owns: the bite proof may disable a rule in any file of the worktree.
+# Prints the oracle files of the plan of $STORY committed at HEAD of worktree $1, one per line: the first
+# cells of the first table under ## Acceptance tests headed Oracle file, read as po-gate's table_rows reads it.
+oracle_files() {
+  git -C "$1" show "HEAD:docs/plans/$STORY.md" 2>/dev/null | awk '
+    function clean(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); if (s ~ /^`.*`$/) s = substr(s, 2, length(s) - 2); return s }
+    function first(line,   parts) { sub(/^[[:space:]]*\|/, "", line); split(line, parts, "|"); return clean(parts[1]) }
+    /^## / { t = $0; sub(/[[:space:]]+$/, "", t); if (done) exit; insec = (t == "## Acceptance tests"); state = 0; next }
+    !insec { next }
+    state == 2 && $0 !~ /^\|/ { done = 1; insec = 0; next }
+    state == 0 && /^\|/ { state = (first($0) == "Oracle file") ? 1 : 3; next }
+    state == 3 && $0 !~ /^\|/ { state = 0; next }
+    state == 3 { next }
+    state == 1 { state = 2; next }
+    state == 2 { print first($0) }
+  '
+}
+
+# The reviewer is not bound to Owns: the bite proof may disable a rule in any file of the worktree,
+# but not docs/ nor an oracle file, which po record review alone writes or nobody does (ADR-0146).
 check_write_reviewer() {
-  local path="$1" rel
+  local path="$1" rel oracle
   resolve_path "$path"
   if try_story_of_dir "$NEAREST"; then
     case "$RESOLVED" in "$TOP"/*) ;; *) deny "$path is not inside a file of worktree $TOP" ;; esac
     rel="${RESOLVED#"$TOP"/}"
     case "$rel" in .git|.git/*) deny "$path lies in the .git of worktree $TOP" ;; esac
+    case "$rel" in
+      docs|docs/*) deny "$path lies in docs/ of worktree $TOP: the reviewer writes no report, record or plan by hand; po record review writes the review" ;;
+    esac
+    while IFS= read -r oracle; do
+      [ "$rel" != "$oracle" ] || deny "$path is an oracle file of $STORY's plan: the reviewer never edits the oracle"
+    done < <(oracle_files "$TOP")
     owns_line "$TOP" "$STORY"
     exit 0
   fi
@@ -727,6 +752,16 @@ check_bash() {
           cur=""
           i=$((i + 1))
         fi
+        continue
+      fi
+      # The reviewer's po records only its own review, from its story worktree (ADR-0146).
+      if [ "$mode" = reviewer ] && { [ "$w" = po ] || [[ "$w" == */polype/po ]]; } && [ "${words[i]:0:1}" != q ] \
+        && [ "${vals[i+1]-}" = record ]; then
+        { [ "${vals[i+2]-}" = review ] && [ $((i + 4)) -eq "$n" ] && [ -n "$cur" ] && [ -d "$cur" ] \
+          && try_story_of_dir "$cur" && [ "${vals[i+3]}" = "$STORY" ]; } \
+          || deny "the reviewer runs po record only as po record review <its story id>, from its story worktree (${cur:-unknown directory}): $cmd"
+        owns_line "$TOP" "$STORY"
+        i=$n
         continue
       fi
       # Quoted text is a git call only as the command word ("git", env \git, A=1 'git').

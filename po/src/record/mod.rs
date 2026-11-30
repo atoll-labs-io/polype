@@ -5,6 +5,7 @@
 mod compose;
 mod gate;
 mod security;
+mod status;
 pub(crate) mod tokens;
 
 use std::io::Read;
@@ -175,6 +176,46 @@ pub fn main(args: &[String]) -> i32 {
     };
     if answer.trim().is_empty() {
         return refuse(output::REFUSED, "empty-answer", "stdin holds no answer", false);
+    }
+    if kind == Kind::Review && !request.composed {
+        let missing = status::missing(compose::strip_own_header(&answer));
+        if !missing.is_empty() {
+            let labels: Vec<&str> = missing.iter().filter_map(|line| line.split(':').next()).collect();
+            return output::reply(
+                Refusal {
+                    error: "status-lines".to_string(),
+                    message: format!(
+                        "{} lack a value in the shape of templates/review.md; nothing was written",
+                        labels.join(", ")
+                    ),
+                    written: false,
+                    refused: Some(missing),
+                },
+                output::REFUSED,
+            );
+        }
+        let Some(left) = status::left_behind(&top) else {
+            return refuse(
+                output::UNREADABLE,
+                "worktree-unreadable",
+                format!("git status cannot read {}; nothing was written", top.display()),
+                false,
+            );
+        };
+        if !left.is_empty() {
+            return output::reply(
+                Refusal {
+                    error: "code-left-behind".to_string(),
+                    message: format!(
+                        "{} path(s) outside docs/ differ from story/{id}: undo the bite proof (git checkout -- <path>, git restore <path>, or remove the file) and record again; nothing was written",
+                        left.len()
+                    ),
+                    written: false,
+                    refused: Some(left),
+                },
+                output::REFUSED,
+            );
+        }
     }
     if kind == Kind::Qa && !answer.lines().any(|line| line.starts_with("QA status:")) {
         return refuse(
