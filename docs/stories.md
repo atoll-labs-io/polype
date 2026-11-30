@@ -3700,7 +3700,7 @@ Le porteur veut qu'un projet construit avec Polype consomme le moins de tokens p
 - **Complexité** : 3
 - **Dépend de** : s227-tokens-are-measured
 - **Surface** : command
-- **Owns** : `po/`, `bin/polype`, `method/commands/po-review.md`, `method/commands/po-drive.md`, `method/agents/reviewer.md`, `method/hooks/po-bounds.sh`, `docs/interface-agent.md`, `docs/decisions/`, `tests/journey/`, `tests/bounds.test.sh`, `tests/review-reaches-the-record-unretyped.oracle.test.sh`, `tests/review-reaches-the-record-unretyped.test.sh`
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-review.md`, `method/commands/po-drive.md`, `method/agents/reviewer.md`, `method/hooks/po-bounds.sh`, `docs/interface-agent.md`, `docs/decisions/`, `tests/journey/`, `tests/bounds.test.sh`, `tests/record-review-loose-ends.oracle.test.sh`, `tests/record-review-loose-ends.test.sh`, `tests/review-reaches-the-record-unretyped.oracle.test.sh`, `tests/review-reaches-the-record-unretyped.test.sh`
 
 **Critères d'acceptation**
 - [ ] `answer_recorded_without_lead` — la réponse d'un reviewer est consignée dans `docs/reviews/<id>.md` par `po record review`, contrôle de forme compris, sans que son texte passe par le lead.
