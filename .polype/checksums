@@ -1,5 +1,5 @@
 2557896153 831 .polype/templates/adr.md
-590935243 6660 .polype/templates/agents-local.md
+2823379862 6622 .polype/templates/agents-local.md
 1857618621 2482 .polype/templates/architecture.md
 3149650530 2053 .polype/templates/brief.md
 1886600924 341 .polype/templates/decisions-log.md
@@ -16,7 +16,7 @@
 428576552 1847 .polype/templates/stories.md
 2457356057 1737 .polype/templates/stories-review.md
 2623356186 2051 .polype/templates/verification-record.md
-4272742045 39677 .polype/hooks/po-bounds.sh
+3698202196 41907 .polype/hooks/po-bounds.sh
 547347017 39026 .polype/hooks/po-gate.sh
 2128204330 10694 .polype/hooks/po-intake.sh
 1537413280 3470 .polype/hooks/po-run.sh
