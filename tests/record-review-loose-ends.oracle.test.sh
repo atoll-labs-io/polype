@@ -70,6 +70,8 @@ test_reply_is_true_when_the_last_write_fails() {
 [ "\$1" != findings-shape ] || mkdir "docs/reviews/.\$2.md.po-record.\$PPID"
 exec bash "$SCRATCH/in/po-gate.sh" "\$@"
 EOF
+  # po record review refuses code left uncommitted outside docs/ (s228).
+  git -C "$W" commit -qam hook
   answer "$a" "$SECURE_FINDINGS" critical no
   rec "$W" "$a" record review "$ID"
   [ "$STATUS" -ne 0 ] || fail "a failed rewrite of the count line still exited 0: $OUT"

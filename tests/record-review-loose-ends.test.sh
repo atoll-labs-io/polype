@@ -17,6 +17,8 @@ test_folder_that_appears_after_prepare_is_refused() {
 if [ "\$1" = findings-shape ]; then mkdir -p "$SCRATCH/private" && ln -s "$F/elsewhere" "$SCRATCH/private/project"; fi
 exec bash "$SCRATCH/in/po-gate.sh" "\$@"
 EOF
+  # po record review refuses code left uncommitted outside docs/ (s228).
+  git -C "$W" commit -qam hook
   answer "$a" "$SECURE_FINDINGS" critical no
   rec "$W" "$a" record review "$ID"
   [ "$STATUS" -eq 1 ] || fail "po record review exited $STATUS, not 1: $OUT"
