@@ -38,6 +38,7 @@ Model design:      auto
 Model execute:     auto
 Model qa:          auto
 Model review:      auto
+Session model:     claude-fable-5-2
 Project CLAUDE file: absorbed
 Forge checks:      required
 Decision inbox:    .polype/inbox/
