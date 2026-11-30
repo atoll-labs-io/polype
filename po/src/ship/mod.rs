@@ -2,7 +2,9 @@
 //! the effective `Ship confirmation`; it writes nothing. `land` builds the landing commit; `push`
 //! sends it, opens its pull request and, under an effective `automatic`, merges it. `file` files the
 //! open findings of the last review once the landing is proven. `clean` removes the landed lane.
+//! `po ship <id>` chains them all, each as a child process, and stops where one stops (ADR-0147).
 
+mod chain;
 mod clean;
 mod file;
 mod forge;
@@ -18,7 +20,8 @@ use crate::project::{Project, Setting};
 pub(crate) use git::fetch_origin;
 
 pub(crate) const USAGE: &str =
-    "usage: po ship forge [--target <branch>] | po ship land <id> [--routes yes|no] [--land] | po ship land <id> --sha <sha> \
+    "usage: po ship <id> [--body-file <file>] [--routes yes|no] [--hold <line>]... [--fixed <line>]... \
+     | po ship forge [--target <branch>] | po ship land <id> [--routes yes|no] [--land] | po ship land <id> --sha <sha> \
      | po ship push <id> --sha <sha> --body-file <file> | po ship file <id> [--file] [--hold <line>]... [--fixed <line>]... | po ship clean <id>";
 
 #[derive(Serialize)]
@@ -96,6 +99,7 @@ pub fn main(args: &[String]) -> i32 {
         Some("push") => return push::main(&args[1..]),
         Some("file") => return file::main(&args[1..]),
         Some("clean") => return clean::main(&args[1..]),
+        Some(arg) if land::is_id(arg) => return chain::main(args),
         _ => {}
     }
     let target = match parse(args) {

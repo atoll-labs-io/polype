@@ -106,16 +106,16 @@ struct Reply {
 // ---------------------------------------------------------------------------------------------
 // The review, read as `po-gate findings-shape` reads it (`method/hooks/po-gate.sh`).
 
-struct Item {
-    line: usize,
+pub(super) struct Item {
+    pub(super) line: usize,
     last: usize,
     severity: &'static str,
     title: String,
     security: bool,
 }
 
-struct Parsed {
-    items: Vec<Item>,
+pub(super) struct Parsed {
+    pub(super) items: Vec<Item>,
     fix_loop: Option<String>,
     count: Option<usize>,
     decision: Option<String>,
@@ -210,7 +210,7 @@ fn security_line(line: &str) -> Option<(Option<usize>, Option<String>)> {
 
 /// The `## Findings` of the last review block. Line numbers count from 1; `Err` says why nothing can
 /// be read.
-fn parse_review(id: &str, text: &str) -> Result<Parsed, &'static str> {
+pub(super) fn parse_review(id: &str, text: &str) -> Result<Parsed, &'static str> {
     let lines: Vec<&str> = text.lines().collect();
     let line = |n: usize| lines[n - 1];
     let verdicts: Vec<usize> = (1..=lines.len()).filter(|&n| verdict(line(n))).collect();
