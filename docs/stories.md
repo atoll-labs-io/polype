@@ -3756,13 +3756,27 @@ Le porteur veut qu'un projet construit avec Polype consomme le moins de tokens p
 
 ## Après le retri du 2026-12-08 — Les issues que le porteur garde
 
-Le 2026-12-08, le porteur a retrié les issues ouvertes et tranché trois questions qui l'attendaient : pour #395, le ship lit `E2E scope` et `E2E browsers` au lieu que le gabarit et la doctrine cessent de les promettre ; pour #419, une ligne `Surface` devient obligatoire sur toute story ; pour #538, les runners de CI auto-hébergés sur crabelab se cadrent par un ADR. Les stories qui suivent livrent ces décisions et les autres issues gardées. Toute story qui touche `po/` monte sa version (ADR-0122) : s232, s233, s235, s236 et s237 s'enchaînent une à une.
+Le 2026-12-08, le porteur a retrié les issues ouvertes et tranché trois questions qui l'attendaient : pour #395, le ship lit `E2E scope` et `E2E browsers` au lieu que le gabarit et la doctrine cessent de les promettre ; pour #419, une ligne `Surface` devient obligatoire sur toute story ; pour #538, les runners de CI auto-hébergés sur crabelab se cadrent par un ADR. Les stories qui suivent livrent ces décisions et les autres issues gardées. Toute story qui touche `po/` monte sa version (ADR-0122) : s241 d'abord, pour que `deny` repasse au vert (d-0074), puis s232, s233, s235, s236 et s237 s'enchaînent une à une.
+
+### s241-serde-json-past-advisories — `po` quitte la version de `serde_json` touchée par trois avis RustSec
+**En tant que** porteur **je veux** que `po` dépende d'un `serde_json` 1.0.157 ou plus récent **afin que** le check `deny`, obligatoire sur `main`, repasse au vert et que `po` ne lise plus de JSON avec une version vulnérable (RUSTSEC-2026-0649, -0650, -0659 ; décision du porteur d-0074).
+
+- **Complexité** : 1
+- **Dépend de** : —
+- **Surface** : —
+- **Owns** : `po/Cargo.lock`, `po/Cargo.toml`, `bin/polype`, `tests/serde-json-past-advisories.oracle.test.sh`
+
+**Critères d'acceptation**
+- [ ] `serde_json_past_advisories` — `po/Cargo.lock` tient `serde_json` en 1.0.157 ou plus, et `cargo deny check advisories` passe sur `po/`.
+- [ ] `version_raised` — la version de `po` monte, et `po/Cargo.toml`, `po/Cargo.lock` et `bin/polype` portent la même (ADR-0122).
+
+**Notes pour l'agent** : `cargo update -p serde_json` dans `po/`, sans toucher aux autres dépendances. La forme du test de version existe déjà : `test_version_raised` de `tests/polype-is-apache-licensed.oracle.test.sh`. Cette story passe avant s232 : tant qu'elle n'a pas atterri, `deny` refuse toute pull request.
 
 ### s232-next-routes-what-it-held — `po next` route ce qu'il retenait à tort
 **En tant que** porteur **je veux** que `po next` ne lance plus un designer qui s'arrête aussitôt, laisse `/po-drive <id>` faire avancer la story nommée malgré `Parallel`, et nomme un cycle de dépendances entre stories retenues **afin que** la flotte ne cale plus sans dire pourquoi (#572, #384, #561, #565).
 
 - **Complexité** : 3
-- **Dépend de** : —
+- **Dépend de** : s241-serde-json-past-advisories
 - **Surface** : command
 - **Owns** : `po/`, `bin/polype`, `method/commands/po-drive.md`, `docs/interface-agent.md`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/driver-next-action.oracle.test.sh`, `tests/driver-next-action.test.sh`, `tests/next-names-a-dependency-cycle.oracle.test.sh`, `tests/next-waits-on-dependencies.oracle.test.sh`, `tests/next-routes-what-it-held.oracle.test.sh`, `tests/next-routes-what-it-held.test.sh`
 
