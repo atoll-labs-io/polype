@@ -3754,6 +3754,154 @@ Le porteur veut qu'un projet construit avec Polype consomme le moins de tokens p
 
 **Notes pour l'agent** : les réglages de Claude Code s'empilent : global < `.claude/settings.json` du projet < `.claude/settings.local.json`. Les hooks de Polype vivent déjà dans `.claude/settings.json`, que l'installeur fusionne (`po-session`) : reprends cette fusion. `.claude/settings.local.json` ne doit jamais être commité (vérifie `.gitignore`). Avec `Session model: —`, rien n'est écrit.
 
+## Après le retri du 2026-12-08 — Les issues que le porteur garde
+
+Le 2026-12-08, le porteur a retrié les issues ouvertes et tranché trois questions qui l'attendaient : pour #395, le ship lit `E2E scope` et `E2E browsers` au lieu que le gabarit et la doctrine cessent de les promettre ; pour #419, une ligne `Surface` devient obligatoire sur toute story ; pour #538, les runners de CI auto-hébergés sur crabelab se cadrent par un ADR. Les stories qui suivent livrent ces décisions et les autres issues gardées. Toute story qui touche `po/` monte sa version (ADR-0122) : s232, s233, s235, s236 et s237 s'enchaînent une à une.
+
+### s232-next-routes-what-it-held — `po next` route ce qu'il retenait à tort
+**En tant que** porteur **je veux** que `po next` ne lance plus un designer qui s'arrête aussitôt, laisse `/po-drive <id>` faire avancer la story nommée malgré `Parallel`, et nomme un cycle de dépendances entre stories retenues **afin que** la flotte ne cale plus sans dire pourquoi (#572, #384, #561, #565).
+
+- **Complexité** : 3
+- **Dépend de** : —
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-drive.md`, `docs/interface-agent.md`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/driver-next-action.oracle.test.sh`, `tests/driver-next-action.test.sh`, `tests/next-names-a-dependency-cycle.oracle.test.sh`, `tests/next-waits-on-dependencies.oracle.test.sh`, `tests/next-routes-what-it-held.oracle.test.sh`, `tests/next-routes-what-it-held.test.sh`
+
+**Critères d'acceptation**
+- [ ] `plan_without_design_asks` — une lane d'une story qui a un écran, dont `docs/plans/<id>.md` existe et `docs/designs/<id>/design.md` manque, reçoit `ask` avec une raison qui nomme un plan présent sans le design qu'il lui faut, et non `design` ; un cas de `tests/fixtures/driver-cases/` le fige.
+- [ ] `named_story_ignores_parallel` — `po next <id>` répond pour cette seule story et ne compte pas les places de `Parallel` contre elle : une story retenue pour `parallel` par `po next` reçoit son action ; une story retenue pour `dependency`, `owns`, `decision` ou `framing` garde cette raison ; un argument qui n'est pas un id reste refusé `unknown-option`.
+- [ ] `held_cycle_is_named` — deux stories sans lane qui dépendent l'une de l'autre, y compris par une dépendance écrite `s<n>` nue, ne restent plus retenues pour `dependency` sans fin : `po next` et `po state` nomment le cycle.
+- [ ] `long_cycle_is_a_stop` — un cycle de trois lanes, et un cycle qui passe par une lane et une story sans lane, donnent `ask`, raison `dependency cycle`, à chaque lane du cycle.
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : #572 : `po/src/next/lane.rs:84-96` rend `design` dès qu'une story a un écran sans `design.md`, avant le test du plan (`:97-99`) ; depuis s224, `/po-design` s'arrête quand le plan est sur le disque. #384 : `po/src/next/mod.rs:88-91` refuse tout argument autre que `--remote` (`po next extra` est figé par `tests/driver-next-action.test.sh:8-13`) ; la retenue `parallel` est posée à `po/src/next/wave.rs:65-66` ; l'usage vit à `po/src/help.rs:8` ; `/po-drive <id>` filtre aujourd'hui la sortie complète (`method/commands/po-drive.md:30`). #561 : le cycle n'est cherché que pour une lane (`po/src/next/lane.rs:59-61`, `dependency_cycle` à `po/src/next/mod.rs:197-221`) ; une story retenue passe par `wave.rs:57-58` ; `Stories::find` (`po/src/context/stories.rs:166`) ne trouve que l'id exact, d'où la dépendance `s<n>` nue jamais suivie. La forme de la retenue nouvelle (raison `held[]`, ou `ask`) est au plan ; elle s'écrit dans `docs/interface-agent.md:106-107`, `contract` restant `1`. #565 : seuls les cas 21 et 22 de `ready-set.cases` couvrent le cycle.
+
+### s233-surface-line-required — Une ligne `Surface` est obligatoire
+**En tant que** porteur **je veux** qu'une story sans ligne `Surface` arrête `po next` sur une question au lieu d'être routée sur sa prose, et que la revue des stories et le gabarit l'exigent **afin que** l'écran et la QA d'une story se décident sur une ligne qu'un script lit (#419, décision du porteur du 2026-12-08).
+
+- **Complexité** : 3
+- **Dépend de** : s232-next-routes-what-it-held
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `method/AGENTS.md`, `method/commands/po-design.md`, `method/skills/stories-review/SKILL.md`, `method/skills/agentic-stories/SKILL.md`, `method/skills/qa-drivers/SKILL.md`, `method/templates/stories.md`, `docs/interface-agent.md`, `docs/decisions/`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/surface-read-as-written.oracle.test.sh`, `tests/state-as-json.test.sh`, `tests/session-shows-what-waits.oracle.test.sh`, `tests/state-carries-session-lines.oracle.test.sh`, `tests/run-from-outside.test.sh`, `tests/project-lead.test.sh`, `tests/real-run-before-a-release.test.sh`, `tests/po-leaves-chrono-for-jiff.oracle.test.sh`, `tests/ship-cleans-the-lane.oracle.test.sh`, `tests/ship-cleans-the-lane.test.sh`, `tests/ship-lands-through-a-pull-request.oracle.test.sh`, `tests/surface-line-required.oracle.test.sh`, `tests/surface-line-required.test.sh`
+
+**Critères d'acceptation**
+- [ ] `no_surface_asks` — une story non livrée sans ligne `Surface`, prête ou en lane, reçoit de `po next` l'action `ask`, raison `no surface`, et n'est routée ni en design, ni en QA, ni sur une voie de plan.
+- [ ] `shipped_stories_untouched` — une story livrée sans ligne `Surface` ne change rien à `po next` ni à `po state`, et `docs/stories.md` n'est pas réécrit.
+- [ ] `review_requires_surface` — le skill `stories-review` classe une story sans ligne `Surface` au-dessus de `minor`, le gabarit `templates/stories.md` dit la ligne obligatoire, et la Loi 1 ne garde plus le repli « son texte montre un écran », un ADR remplaçant ADR-0054 sur ce point.
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : `has_screen` lit la seule ligne (`po/src/context/stories.rs:25-27`, lecture à `:149-150`) ; la route se décide à `po/src/next/lane.rs:84-96` pour une lane et dans `Entry::ready` (`po/src/next/mod.rs`) pour une story prête. Le repli de prose vit à `method/AGENTS.md:43`, `method/skills/qa-drivers/SKILL.md:19` et dans `method/commands/po-design.md` ; la sévérité à `method/skills/stories-review/SKILL.md:55` (check 9 à `:37`). Le test `no_screen_needs_no_design_system` de s216 lit `po state` sur des stories sans `Surface` : il doit rester vert. Les fixtures de `tests/driver-next-action.oracle.test.sh` écrivent toujours la ligne (`:76`) ; les tests listés dans `Owns` écrivent leurs propres stories sans elle et appellent `po next` ou `po state` : ajoute-leur la ligne là où ils cassent, et seulement là. Vérifie que les stories non livrées de ce dépôt portent toutes la ligne. Chaque fichier touché de `method/` est à son plafond (`method/word-budget`) : le repli retiré paie ce qui s'ajoute.
+
+### s234-lint-holds-agreements — `po-lint` tient les accords entre fichiers
+**En tant que** porteur **je veux** que `bin/po-lint` vérifie les accords que des tests de phrase tenaient avant s201 à s204 **afin qu'**une commande absente de l'aide, un lien de remplacement d'ADR à un seul bout ou un réglage lu sans être déclaré fasse échouer la CI (#442, #449, #455, #460, #468).
+
+- **Complexité** : 3
+- **Dépend de** : —
+- **Surface** : command
+- **Owns** : `bin/po-lint`, `method/word-budget`, `method/commands/po-design.md`, `method/commands/po-plan.md`, `method/commands/po-research.md`, `method/commands/po-help.md`, `method/agents/implementer.md`, `method/AGENTS.md`, `method/templates/agents-local.md`, `method/templates/profile.md`, `method/skills/capability-bricks/SKILL.md`, `tests/lint.test.sh`, `tests/adr-directory.test.sh`, `tests/word-budget-is-linted.oracle.test.sh`, `tests/word-budget-is-linted.test.sh`, `tests/lint-holds-agreements.oracle.test.sh`, `tests/lint-holds-agreements.test.sh`
+
+**Critères d'acceptation**
+- [ ] `registries_agree` — `po-lint` échoue, en nommant fichier et ligne, quand une commande de `method/commands/` manque à `po-help.md`, qu'un fichier de `method/hooks/` n'est pas nommé dans `## Installed files` de `method/AGENTS.md`, qu'un réglage de flotte ou de modèle n'a pas sa ligne dans le tableau des valeurs du gabarit, ou que les tableaux de `capability-bricks` ne suivent pas les capacités du gabarit de profil, toutes et dans le même ordre ; chaque règle a un test de mutation qui mord.
+- [ ] `adr_links_and_parity_agree` — quand `method/` est à la racine d'un dépôt, `po-lint` échoue sur un `supersedes` sans son `superseded-by` en face, et sur une case de statut de `docs/parite-killer-saas.md` qui pointe vers un fichier absent.
+- [ ] `settings_read_are_declared` — une commande ou un subagent qui nomme entre backticks un réglage du gabarit absent de sa ligne `Reads settings:` fait échouer `po-lint` ; un fichier qui lit `ADR directory` et écrit `docs/decisions/` en dur hors d'un exemple aussi.
+- [ ] `unreadable_file_fails` — un `.md` de `method/` illisible fait échouer `po-lint` au lieu de compter 0 mot.
+
+**Notes pour l'agent** : la règle `settings` (`bin/po-lint:103-133`) ne vérifie que l'autre sens. Sondé le 2026-12-08 sur `main` : la règle de #449 refuserait aujourd'hui `po-design.md` (`Model strong`, `Model design`), `po-plan.md` (`Model strong`, `Model plan`), `po-research.md` (`Model strong`), `po-help.md` (`QA stage`), `implementer.md` (`Test`) et 22 noms de `po-setup.md`, qui écrit des réglages sans les lire : la règle doit séparer lire et écrire, sans toucher `po-setup.md` (hors `Owns`). `po-help.md` ne se nomme pas lui-même : exempte-le. Les liens d'ADR, la matrice de parité et #460 passent déjà sur l'arbre actuel. Ces fichiers sont à leur plafond de mots : une ligne `Reads settings:` qui s'allonge se paie dans le même fichier, ou un plafond monte avec une décision du porteur (`d-NNNN`, `bin/po-lint --base`). Les tests qui copient `method/` hors d'un dépôt (`profiles-hold`, `strict-checks-by-default`, `qa-drivers`, `platform-setting`, `adr-directory`) doivent rester verts : les règles qui lisent `docs/` ne tournent qu'à la racine d'un dépôt, comme les lignes `../` du budget (`bin/po-lint:373-377`). #468 : `bin/po-lint:372`.
+
+### s235-state-agrees-with-next — `po state --remote` dit ce que `po next --remote` décide
+**En tant que** porteur **je veux** que `po state --remote` lise la forge comme `po next --remote`, et que les deux disent quand la forge ne se lit pas **afin qu'**un agent extérieur voie les mêmes arrêts que le pilote (#359, #548, #358).
+
+- **Complexité** : 2
+- **Dépend de** : s233-surface-line-required
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `docs/interface-agent.md`, `method/hooks/po-session.sh`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/ship-order-and-closed-pr.test.sh`, `tests/ship-order-and-closed-pr.oracle.test.sh`, `tests/next-sees-a-human-merge.oracle.test.sh`, `tests/next-sees-a-human-merge.test.sh`, `tests/trust-signals.test.sh`, `tests/state-as-json.test.sh`, `tests/commands-read-po-state.oracle.test.sh`, `tests/state-agrees-with-next.oracle.test.sh`, `tests/state-agrees-with-next.test.sh`
+
+**Critères d'acceptation**
+- [ ] `closed_pr_seen_by_state` — une lane dont la pull request est fermée sans fusion a, dans `po state --remote`, le même `lanes[].next` que dans `po next --remote` : `ask`, raison `pull request closed`.
+- [ ] `effective_merge_waiting_in_state` — sous `--remote`, l'arrêt `merge-waiting` de `po state` suit la valeur effective de `Ship confirmation`, comme `po next`.
+- [ ] `unreadable_forge_warns` — `gh` absent, non connecté ou en échec : `po next --remote` et `po state --remote` portent un avertissement `forge-unreadable`, `contract` restant `1`, et rendent pour le reste ce qu'ils rendaient.
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : `po state` calcule `next` par `lane_next` (`po/src/next/mod.rs:158-160`), qui passe une liste vide de pull requests fermées ; il est appelé à `po/src/state/mod.rs:85`, sans `fetch_origin` ni `confirm_merges` (`po/src/next/mod.rs:103-110,130-153`). `--remote` est déjà lu par `trust::state_options` (`po/src/trust/mod.rs:53`). Les avertissements sont l'enum `Warning` (`po/src/context/mod.rs:22-31`, kebab-case) ; `docs/interface-agent.md` les énumère, `po-session.sh` en rend certains par leur code (`method/hooks/po-session.sh:57-80`). `tests/ship-order-and-closed-pr.test.sh:5` (`test_unreadable_forge_changes_nothing`) fige le silence d'aujourd'hui : change-le en disant pourquoi.
+
+### s236-ship-chain-holds — La chaîne de `po ship` tient ses arrêts et ne laisse rien derrière elle
+**En tant que** porteur **je veux** que le repli de `po ship` sur `land` reste limité au seul `stale-landing`, qu'un titre d'issue soit coupé proprement, que l'étape du tableau soit prouvée et qu'une branche de story oubliée se voie **afin que** la commande unique de s229 ne se dérègle pas sans qu'un test le dise (#594, #409, #413, #569).
+
+- **Complexité** : 3
+- **Dépend de** : s235-state-agrees-with-next
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `method/commands/po-ship.md`, `method/commands/po-drive.md`, `method/hooks/po-session.sh`, `docs/interface-agent.md`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/ship-runs-as-one-command.oracle.test.sh`, `tests/ship-runs-as-one-command.test.sh`, `tests/ship-files-open-findings.oracle.test.sh`, `tests/ship-files-open-findings.test.sh`, `tests/ship-puts-issues-on-the-board.oracle.test.sh`, `tests/ship-puts-issues-on-the-board.test.sh`, `tests/ship-cleans-the-lane.oracle.test.sh`, `tests/ship-cleans-the-lane.test.sh`, `tests/state-as-json.test.sh`, `tests/commands-read-po-state.oracle.test.sh`, `tests/session-shows-what-waits.oracle.test.sh`, `tests/ship-chain-holds.oracle.test.sh`, `tests/ship-chain-holds.test.sh`
+
+**Critères d'acceptation**
+- [ ] `only_stale_landing_rebuilds` — à la reprise, un `push` refusé pour une autre raison que `stale-landing` (pull request fermée, check rouge, push refusé) arrête la chaîne sans qu'aucune étape `land` ne suive ; seul `stale-landing` relance `land`.
+- [ ] `title_trims_all_whitespace` — le titre d'une issue déposée ne finit par aucun blanc, tabulation comprise, et une relance ne dépose pas une seconde issue pour le même finding.
+- [ ] `board_step_before_refusal` — quand un dépôt échoue (`file-failed`), les issues déjà déposées sont mises sur le tableau et la réponse le dit ; supprimer cet appel fait échouer un test.
+- [ ] `leftover_branch_seen` — une branche `story/<id>` sans worktree, dont la story a atterri, apparaît dans `po state` et `po next` (un avertissement), pour que la personne ou `/po-ship <id>` la nettoie.
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : #594 : `po/src/ship/chain.rs:247-252` ; le test proposé laisse un commit sur `origin` et fait refuser le `push` repris par une pull request fermée. #409 : `title_of` (`po/src/ship/file.rs:184-190`) ne retire que les espaces finales. #569 : `tracker.board` avant le refus (`po/src/ship/file.rs:655-666`) ; la doublure des oracles de s195 fait échouer `repo view` et n'asserte rien sur `board` ni `on_board`. #413 : les lanes ne se listent que depuis les worktrees (`po/src/context/lanes.rs`, l'orphelin à `:248`) ; un code d'avertissement nouveau s'ajoute à l'enum `Warning` (`po/src/context/mod.rs:24`), à `docs/interface-agent.md`, et, s'il doit s'afficher en début de session, à `method/hooks/po-session.sh:80` ; `/po-drive` dit quoi faire d'un orphelin à `method/commands/po-drive.md:55`. Que la branche distante soit aussi lue est au plan.
+
+### s237-ship-reads-e2e-scope — Le ship lit `E2E scope` et `E2E browsers`
+**En tant que** porteur **je veux** que `po ship land` applique `E2E scope` et `E2E browsers` à la commande `E2E` du projet **afin que** le fichier de réglages d'un projet dise vrai sur ce que le ship lance (#395, décision du porteur du 2026-12-08).
+
+- **Complexité** : 3
+- **Dépend de** : s236-ship-chain-holds
+- **Surface** : command
+- **Owns** : `po/`, `bin/polype`, `method/templates/agents-local.md`, `method/skills/testing-doctrine/SKILL.md`, `method/commands/po-ship.md`, `method/commands/po-setup.md`, `AGENTS.local.md`, `docs/interface-agent.md`, `docs/decisions/`, `tests/fixtures/driver-cases/`, `tests/journey/`, `tests/structure.test.sh`, `tests/ship-builds-the-landing-commit.oracle.test.sh`, `tests/ship-builds-the-landing-commit.test.sh`, `tests/ship-lands-through-a-pull-request.oracle.test.sh`, `tests/ship-reads-e2e-scope.oracle.test.sh`, `tests/ship-reads-e2e-scope.test.sh`
+
+**Critères d'acceptation**
+- [ ] `scope_reaches_e2e` — avec `E2E stage: ship`, la commande `E2E` que lance `po ship land` reçoit la valeur d'`E2E scope`, de la façon que l'ADR de la story fixe, et la réponse de `land` dit ce qu'elle a passé.
+- [ ] `every_browser_runs` — avec `E2E browsers` qui nomme plusieurs navigateurs, l'E2E tourne pour chacun et un seul échec arrête le ship ; avec `—`, la commande tourne une fois, comme aujourd'hui.
+- [ ] `adr_records_the_handoff` — un ADR accepté consigne comment les deux réglages atteignent la commande du projet (variables d'environnement, gabarit dans la commande, ou autre) et les options écartées.
+- [ ] `version_raised` — la version de `po` monte (ADR-0122).
+
+**Notes pour l'agent** : depuis s193, `po ship land` lance `E2E` tel quel (`po/src/ship/land.rs:231-234` pour les réglages, `:381` pour le lancement) ; `po/src/ship/push.rs:159` relit `E2E stage`. Le gabarit promet encore (`method/templates/agents-local.md:60-61`, « Ship uses them all ») et la doctrine aussi (`method/skills/testing-doctrine/SKILL.md:72`). Comment les deux valeurs atteignent la commande du projet est un choix technique : le plan porte `Technical choice: waiting for a human` jusqu'à la réponse du porteur. `po-ship.md` doit lister les deux réglages sur sa ligne `Reads settings:` (`method/commands/po-ship.md:12`, lu par `bin/po-lint`). Un réglage nouveau s'ajoute au gabarit, à `AGENTS.local.md` (deux tests de l'installeur lisent le fichier racine) et à `M1_SETTINGS` de `tests/structure.test.sh:4` s'il en relève. Le gabarit et la doctrine sont à leur plafond de mots.
+
+### s238-method-gaps-closed — Cinq trous de la méthode se ferment en prose
+**En tant que** porteur **je veux** que la méthode borne toute attente d'un subagent, mette le lien `superseded-by` dans le périmètre de la review, fasse nommer la story dans `blocks` d'un `ask`, redise comment changer un `Ship confirmation` choisi et corrige le renvoi de `/po-setup` au ship **afin que** ces cinq écarts relevés sur Lagon et sur ce dépôt cessent de coûter une boucle (#238, #334, #381, #230, #418).
+
+- **Complexité** : 2
+- **Dépend de** : —
+- **Surface** : —
+- **Owns** : `method/agents/implementer.md`, `method/agents/planner.md`, `method/agents/qa.md`, `method/agents/reviewer.md`, `method/agents/designer.md`, `method/skills/review-antihallu/SKILL.md`, `method/commands/po-drive.md`, `method/commands/po-setup.md`, `tests/framing-through-pr.test.sh`, `tests/method-gaps-closed.oracle.test.sh`
+
+**Critères d'acceptation**
+- [ ] `waits_are_bounded` — les subagents qui lancent une attente reçoivent la règle : toute attente a un délai, attend un PID et non un motif, et rien ne reste en arrière-plan une fois le rapport rendu.
+- [ ] `superseded_link_in_scope` — la vérification d'`Owns` du reviewer compte dans le périmètre, par construction, le nouvel ADR que le plan nomme et les liens de frontmatter des ADR qu'il remplace.
+- [ ] `ask_names_blocks` — la ligne `ask` de `/po-drive` fait nommer la story dans `blocks: [<id>]` de la décision posée.
+- [ ] `setup_says_how_to_change` — `/po-setup` dit à la personne qu'un `Ship confirmation` `(chosen)` se change plus tard en conversation, et son renvoi à `/po-ship` décrit la preuve que `po ship clean` fait aujourd'hui.
+
+**Notes pour l'agent** : règle de la direction : chaque critère parle au modèle, donc ni oracle de phrase ni test qui cherche une phrase ; le reviewer juge en lisant, et le plan liste les critères comme candidats à un bras témoin de `po-eval` (#208). L'oracle de la story n'existe que si un script lit une de ces règles. #238 : les deux boucles mortes sont citées dans l'issue ; `po-run` rend déjà le code de sortie. #334 : `method/skills/review-antihallu/SKILL.md:18` liste les preuves de pipeline dans le périmètre ; `po-bounds` ne laisse pas l'implementer écrire un ADR hors `Owns`, donc une story qui remplace un ADR garde `<ADR directory>` dans ses `Owns`. #381 : `method/commands/po-drive.md:42`. #230 : la phrase coupée par s162 venait de `method/commands/po-setup.md:40` ; `:62` dit déjà la même chose pour `Issue tracker`. #418 : `method/commands/po-setup.md:74-75`. Chaque fichier de `Owns` est à son plafond (`method/word-budget`) : retire au moins autant de mots que tu en ajoutes, dans le même fichier ; `tests/framing-through-pr.test.sh:22-44` fige des phrases de `## Landing the framing`.
+
+### s239-docs-say-what-is — Le catalogue et la page d'installation disent ce qui est
+**En tant que** porteur **je veux** que `docs/catalogue.md` décrive les notes de briques sans hébergeur et que `docs/installation.md` dise comment se lisent les réglages `Model <étape>` absents **afin qu'**un lecteur ne suive pas une doc périmée par s221 et s230 (#553, #599).
+
+- **Complexité** : 1
+- **Dépend de** : —
+- **Surface** : —
+- **Owns** : `docs/catalogue.md`, `docs/installation.md`, `tests/docs-say-what-is.oracle.test.sh`
+
+**Critères d'acceptation**
+- [ ] `catalogue_host_neutral` — la section des notes de briques de `docs/catalogue.md` ne décrit plus un déploiement chez un hébergeur nommé et renvoie à `docs/references/mustelinet.md` comme exemple.
+- [ ] `missing_stage_model_reads_auto` — `docs/installation.md` dit qu'un réglage `Model <étape>` absent se lit `auto` et n'arrête rien, et ne range plus les réglages de modèle parmi ceux qui arrêtent toute commande qui délègue.
+
+**Notes pour l'agent** : #553 : `docs/catalogue.md:19-24` (titre « Briques auto-hébergées chez mustelinet » et trois puces) ; le domaine personnalisé y est donné pour non documenté alors que l'hébergeur le documente. #599 : `docs/installation.md:537-540`. Aucun script ne lit ces phrases : pas de test de phrase (direction du 2026-11-13) ; l'oracle n'existe que si le plan trouve un contrôle qu'un script tient. `tests/readme-onboarding.test.sh:140-150` et `tests/installer.test.sh:175-186` lisent d'autres sections de `docs/installation.md` : ne les touche pas.
+
+### s240-ci-on-crabelab-runners — La CI des auteurs de confiance tourne sur les runners de crabelab
+**En tant que** porteur **je veux** que la CI d'une pull request d'un auteur de confiance tourne sur un runner éphémère de crabelab, et celle des autres sur les runners de GitHub **afin que** la suite aille plus vite avec un cache cargo chaud, sans exécuter le code d'un inconnu chez moi (#538, décision du porteur du 2026-12-08).
+
+- **Complexité** : 4 — risque principal : du code d'une pull request qui s'exécute sur une machine du porteur
+- **Dépend de** : —
+- **Surface** : —
+- **Owns** : `.github/workflows/ci.yml`, `bin/po-ci`, `docs/ci.md`, `docs/decisions/`, `tests/ci-on-every-pr.oracle.test.sh`, `tests/po-change-needs-a-version.oracle.test.sh`, `tests/ci-on-crabelab-runners.oracle.test.sh`, `tests/ci-on-crabelab-runners.test.sh`
+
+**Critères d'acceptation**
+- [ ] `adr_chooses_isolation` — un ADR accepté par le porteur choisit l'isolation du job (un conteneur jetable par job, rien ne survit entre deux jobs), les auteurs admis (pull request de ce dépôt, ou association `OWNER`, `MEMBER`, `COLLABORATOR`) et le repli sur les runners de GitHub quand ceux de crabelab manquent, en listant les options écartées.
+- [ ] `runs_on_follows_author` — `ci.yml` calcule `runs-on` : le label auto-hébergé pour un auteur admis et pour un push sur `main`, `ubuntu-latest` pour tout autre ; `release.yml` reste sur les runners de GitHub (ADR-0129).
+- [ ] `untrusted_never_self_hosted` — aucune pull request d'un auteur non admis, fork compris, ne peut atteindre le label auto-hébergé, et le workflow ne gagne aucun droit d'écriture ni `pull_request_target`.
+- [ ] `ci_doc_says_where` — `## Où` de `docs/ci.md` dit où tourne la CI de Polype, pour qui, et ce qui se passe quand les runners de crabelab sont absents.
+
+**Notes pour l'agent** : les runners éphémères de crabelab (TheCrabe/crabelab#98, hors de ce dépôt) sont annoncés livrés le 2026-11-30 ; le plan confirme avec le porteur qu'ils sont en service avant toute tâche. C'est une matière de sécurité et un coût récurrent : le plan porte `Technical choice: waiting for a human` jusqu'à l'accord du porteur sur l'ADR, et tout finding de sécurité va à la personne, jamais au tracker (ADR-0123). GitHub ne replie pas seul un job dont le runner auto-hébergé est absent : il reste en file ; le repli est donc un mécanisme à choisir. Le job unique `suite` tient à `.github/workflows/ci.yml:12-20`. Deux oracles le figent : `tests/ci-on-every-pr.oracle.test.sh:76-89` n'admet que des étapes `checkout`, installation de `jq` et `bin/po-ci` (un job de routage avec `run:` y échoue), et `tests/po-change-needs-a-version.oracle.test.sh:140-141` refuse `head.repo` dans tout le workflow alors que « pull request de ce dépôt » se lit par `github.event.pull_request.head.repo` : resserre cette assertion au bloc du `checkout` et dis pourquoi. `jq`, cargo et leurs caches doivent exister dans le conteneur du runner (`bin/po-ci`).
+
 ## M23 — Le cadrage et la version des projets (à cadrer)
 
 Ce jalon n'est pas découpé : il se cadre avec le porteur quand le prochain produit se cadre, parce que ce qu'il porte ne se vérifie que sur un produit (décision d-0026). Ce qu'il doit porter : l'ordre du cadrage, périmètre, architecture, stories, revue des stories, design system (ADR-0110, #212), avec l'exigence du porteur sur `/po-architect` — l'architecture se décide avec la personne, chaque choix technique détaillé avec ses pour et ses contre ; la discipline de version d'un projet construit avec Polype, que l'ADR-0122 annonce (schéma de version, qui monte le numéro et quand, journal des changements, étiquettes de publication) ; le constat #230 (`/po-setup` ne dit plus comment changer un `Ship confirmation` choisi) ; et une story que le porteur y a placée le 2026-11-18 (décisions d-0038 et d-0039) : `po` se reconstruit à l'identique, pour que la personne qui fait atterrir les sommes d'une version les compare à une construction faite chez elle, ce qui lève le risque que l'ADR-0129 accepte en attendant. Après M22, un jalon de méthode ne s'ouvre que pour un défaut vu sur un produit ou par une décision stratégique écrite du porteur (ADR-0108) ; s153, s154 et s155 attendent ce titre-là.
