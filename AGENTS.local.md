@@ -35,7 +35,7 @@ Model light:       sonnet
 Light up to:       2
 Model plan:        auto
 Model design:      auto
-Model execute:     auto
+Model execute:     sonnet
 Model qa:          auto
 Model review:      auto
 Session model:     claude-fable-5-2
